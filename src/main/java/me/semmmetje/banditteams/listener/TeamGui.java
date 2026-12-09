@@ -198,6 +198,10 @@ public final class TeamGui implements Listener {
                 case "PLAYER", "COMMAND", "CMD" -> Bukkit.dispatchCommand(player, value);
                 case "CONSOLE" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value);
                 case "CREATETEAM", "CREATE" -> { player.closeInventory(); plugin.command().beginCreate(player); }
+                case "ACCEPTINVITE" -> plugin.command().acceptInviteFromMenu(player, value);
+                case "DENYINVITE" -> plugin.command().denyInviteFromMenu(player, value);
+                case "ACCEPTREQUEST" -> plugin.command().acceptRequestFromMenu(player, value);
+                case "DENYREQUEST" -> plugin.command().denyRequestFromMenu(player, value);
                 case "INVITEPLAYER", "INVITE" -> {
                     if (value.isBlank()) plugin.command().openInviteMenu(player);
                     else plugin.command().inviteFromMenu(player, value);
@@ -222,6 +226,8 @@ public final class TeamGui implements Listener {
                 case "LEAVE" -> plugin.command().leaveFromMenu(player);
                 case "DISBAND" -> plugin.command().disbandFromMenu(player);
                 case "SETHOME" -> plugin.command().setHomeFromMenu(player);
+                case "REMOVEHOME", "DELHOME" -> plugin.command().removeHomeFromMenu(player);
+                case "TOGGLECHAT" -> plugin.command().toggleChatFromMenu(player);
                 case "TEAMHOME", "HOME" -> plugin.command().homeFromMenu(player);
                 case "PAGE" -> {
                     int next = value.equalsIgnoreCase("previous") ? holder.page - 1 : holder.page + 1;
