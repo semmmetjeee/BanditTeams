@@ -86,6 +86,25 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public boolean admin(CommandSender sender,String[] args){if(args.length!=2||!args[0].equalsIgnoreCase("disband")){msg(sender,"admin-usage",Map.of());return true;}Team team=plugin.teams().allTeams().stream().filter(value->value.name().equalsIgnoreCase(args[1])).findFirst().orElse(null);if(team==null){msg(sender,"crew-not-found",Map.of());return true;}if(plugin.teams().disband(team)){teamChatUsers.removeAll(team.members());for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null)msg(member,"disbanded-member",Map.of("team",team.name()));}msg(sender,"admin-disbanded",Map.of("team",team.name()));}return true;}
   private void sendTeamChat(Player player,Team team,String text){Map<String,String> values=Map.of("team",team.name(),"player",player.getName(),"message",text);Set<UUID> sent=new HashSet<>();for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null){msg(member,"team-chat",values);sent.add(id);}}for(Player spy:Bukkit.getOnlinePlayers()){if(spy.hasPermission("banditteams.spy")&&!spyDisabled.contains(spy.getUniqueId())&&sent.add(spy.getUniqueId()))msg(spy,"team-chat-spy",values);}String consoleFormat=plugin.getConfig().getString("messages.team-chat-spy","&8[SPY] &#d9a441[%team%] &f%player%&8: &f%message%");plugin.getServer().getConsoleSender().sendMessage(Text.component(replace(consoleFormat,values)));}
   private String replace(String text,Map<String,String> values){for(var entry:values.entrySet())text=text.replace("%"+entry.getKey()+"%",entry.getValue());return text;}
+  // Public action bridge used by the configurable GUI action engine.
+  public void inviteFromMenu(Player player,String target){invite(player,new String[]{"invite",target});}
+  public void requestFromMenu(Player player,String team){request(player,new String[]{"request",team});}
+  public void toggleSettingFromMenu(Player player,String setting){
+    Team team=leaderTeam(player);if(team==null)return;
+    switch(setting.toLowerCase(Locale.ROOT).replace("_","-")){
+      case "join-requests","requests" -> plugin.teams().setJoinRequests(team,!team.joinRequestsEnabled());
+      case "team-chat","chat" -> plugin.teams().setTeamChat(team,!team.teamChatEnabled());
+      case "friendly-fire","friendlyfire" -> plugin.teams().setFriendlyFire(team,!team.friendlyFireEnabled());
+      default -> {player.sendMessage(Text.component("&cUnknown team setting: "+setting));return;}
+    }
+    Team updated=plugin.teams().teamOf(player.getUniqueId());
+    if(updated!=null)plugin.gui().settings(player,updated);
+    msg(player,"settings-updated",Map.of());
+  }
+  public void leaveFromMenu(Player player){leave(player);}
+  public void disbandFromMenu(Player player){disband(player);}
+  public void setHomeFromMenu(Player player){setHome(player);}
+  public void homeFromMenu(Player player){home(player);}
   private boolean kick(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(args.length!=2){msg(player,"usage",Map.of());return true;}OfflinePlayer target=Bukkit.getOfflinePlayer(args[1]);if(target.getName()==null||!team.members().contains(target.getUniqueId())){msg(player,"player-not-found",Map.of());return true;}if(target.getUniqueId().equals(team.leader())){msg(player,"cannot-kick-leader",Map.of());return true;}plugin.teams().removeMember(team,target.getUniqueId());teamChatUsers.remove(target.getUniqueId());msg(player,"kicked",Map.of("player",target.getName()));if(target.isOnline()&&target.getPlayer()!=null)msg(target.getPlayer(),"kicked-target",Map.of("team",team.name()));return true;}
   private Team leaderTeam(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return null;}if(!team.leader().equals(player.getUniqueId())){msg(player,"leader-only",Map.of());return null;}return team;}
   private void joined(Player player,Team team){msg(player,"accepted",Map.of("team",team.name()));for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null&&!member.equals(player))msg(member,"member-joined",Map.of("player",player.getName()));}}
