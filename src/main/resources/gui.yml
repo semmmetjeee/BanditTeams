@@ -28,6 +28,12 @@ shared:
 
 members:
   title: "&#d9a441&l%team% MEMBERS"
+  back:
+    slot: 45
+    material: BARRIER
+    name: "&#f6d151← Go Back"
+    lore:
+      - "&7Terug naar alle teams."
   member:
     name: "&#d9a441%player%"
     lore:
@@ -53,6 +59,12 @@ teams:
 settings:
   rows: 5
   title: "&rCrew Settings"
+  back:
+    slot: 40
+    material: BARRIER
+    name: "&#f6d151← Go Back"
+    lore:
+      - "&7Terug naar alle teams."
   requests:
     slot: 21
     enabled-material: LIME_DYE
