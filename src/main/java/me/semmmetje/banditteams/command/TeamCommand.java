@@ -13,6 +13,7 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
@@ -50,6 +51,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     Dialog dialog=Dialog.create(builder->builder.empty()
       .base(DialogBase.builder(Component.text("Crew aanmaken"))
         .canCloseWithEscape(true)
+        .body(List.of(DialogBody.plainMessage(Component.text("Kies een unieke crewnaam (2–10 tekens, letters en cijfers)."))))
         .inputs(List.of(input))
         .build())
       .type(DialogType.confirmation(submit,cancel)));
