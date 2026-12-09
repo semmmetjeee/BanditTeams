@@ -8,8 +8,8 @@ placeholders:
 custom-command:
   # Set enabled to false to disable /crew and its aliases. /banditteams reload always stays available.
   enabled: true
-  command: "crew"
-  aliases: "crews"
+  command: "teams"
+  aliases: "team"
 
 invite-duration-seconds: 60
 # Maximum number of members including the crew leader.
