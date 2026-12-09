@@ -27,7 +27,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public TeamCommand(BanditTeams plugin){this.plugin=plugin;}
   public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
   private void openCreateDialog(Player player,String initial){
-    DialogInput input=DialogInput.text("team_name",Component.text("Crewnaam"))
+    DialogInput input=DialogInput.text("team_name",Text.component(plugin.overig().getString("create-dialog.input-label","Crewnaam")))
       .width(300).labelVisible(true).initial(initial).maxLength(10).build();
     DialogAction confirm=DialogAction.customClick((response,audience)->{
       if(!(audience instanceof Player callbackPlayer))return;
@@ -46,12 +46,12 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
       }
       create(callbackPlayer,name);
     },ClickCallback.Options.builder().uses(1).build());
-    ActionButton submit=ActionButton.create(Component.text("Crew aanmaken"),Component.text("Maak je nieuwe crew aan"),150,confirm);
-    ActionButton cancel=ActionButton.create(Component.text("Annuleren"),Component.text("Annuleer het aanmaken"),150,null);
+    ActionButton submit=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.create-button","Crew aanmaken")),Text.component(plugin.overig().getString("create-dialog.create-tooltip","Maak je nieuwe crew aan")),150,confirm);
+    ActionButton cancel=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.cancel-button","Annuleren")),Text.component(plugin.overig().getString("create-dialog.cancel-tooltip","Annuleer het aanmaken")),150,null);
     Dialog dialog=Dialog.create(builder->builder.empty()
-      .base(DialogBase.builder(Component.text("Crew aanmaken"))
+      .base(DialogBase.builder(Text.component(plugin.overig().getString("create-dialog.title","Crew aanmaken"))))
         .canCloseWithEscape(true)
-        .body(List.of(DialogBody.plainMessage(Component.text("Kies een unieke crewnaam (2–10 tekens, letters en cijfers)."))))
+        .body(List.of(DialogBody.plainMessage(Text.component(plugin.overig().getString("create-dialog.description","Kies een unieke crewnaam (2–10 tekens, letters en cijfers).")))))
         .inputs(List.of(input))
         .build())
       .type(DialogType.confirmation(submit,cancel)));
