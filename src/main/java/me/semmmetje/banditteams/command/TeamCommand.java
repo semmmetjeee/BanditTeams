@@ -9,7 +9,8 @@ import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -17,7 +18,6 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import java.util.*;
 
@@ -28,7 +28,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
   private void openCreateDialog(Player player,String initial){
     DialogInput input=DialogInput.text("team_name",Text.component(plugin.messages().getString("dialogs.create.input-label","Crew name")))
-      .width(300).labelVisible(true).initial(initial).maxLength(10).build();
+      .width(300).labelVisible(true).initial(initial).maxLength(plugin.getConfig().getInt("teams.name.max-length",10)).build();
     DialogAction confirm=DialogAction.customClick((response,audience)->{
       if(!(audience instanceof Player callbackPlayer))return;
       String submitted=response.getText("team_name");
@@ -61,7 +61,24 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     player.closeDialog();
     Bukkit.getScheduler().runTask(plugin,()->{if(player.isOnline()&&plugin.teams().teamOf(player.getUniqueId())==null)openCreateDialog(player,value);});
   }
-  @EventHandler public void chat(AsyncPlayerChatEvent event){Player player=event.getPlayer();if(!teamChatUsers.contains(player.getUniqueId()))return;Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null||!team.teamChatEnabled()){teamChatUsers.remove(player.getUniqueId());return;}event.setCancelled(true);String message=event.getMessage();Bukkit.getScheduler().runTask(plugin,()->sendTeamChat(player,team,message));}
+  @EventHandler
+  public void chat(AsyncChatEvent event) {
+    Player player = event.getPlayer();
+    if (!teamChatUsers.contains(player.getUniqueId())) return;
+    Team team = plugin.teams().teamOf(player.getUniqueId());
+    if (team == null || !team.teamChatEnabled()) {
+      teamChatUsers.remove(player.getUniqueId());
+      return;
+    }
+    event.setCancelled(true);
+    String message = PlainTextComponentSerializer.plainText().serialize(event.message());
+    Bukkit.getScheduler().runTask(plugin, () -> {
+      if (player.isOnline()) {
+        Team current = plugin.teams().teamOf(player.getUniqueId());
+        if (current != null && current.teamChatEnabled()) sendTeamChat(player, current, message);
+      }
+    });
+  }
   @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){if(!(sender instanceof Player player)){msg(sender,"player-only",Map.of());return true;}if(args.length>0&&args[0].equalsIgnoreCase("spy")){if(!player.hasPermission(plugin.getConfig().getString("team-chat.spy-permission","banditteams.spy"))){msg(player,"no-permission",Map.of());return true;}if(spyDisabled.remove(player.getUniqueId()))msg(player,"team-chat-spy-enabled",Map.of());else{spyDisabled.add(player.getUniqueId());msg(player,"team-chat-spy-disabled",Map.of());}return true;}if(!player.hasPermission("banditteams.use")){msg(player,"no-permission",Map.of());return true;}if(args.length==0){plugin.gui().main(player);return true;}return switch(args[0].toLowerCase(Locale.ROOT)){case "create"->{if(args.length!=2){msg(player,"usage",Map.of());yield true;}yield create(player,args[1]);}case "invite"->invite(player,args);case "accept"->accept(player,args);case "deny"->deny(player,args);case "list"->{plugin.gui().teams(player);yield true;}case "members"->members(player);case "kick"->kick(player,args);case "joinrequest","request"->request(player,args);case "acceptrequest"->acceptRequest(player,args);case "denyrequest"->denyRequest(player,args);case "settings"->settings(player);case "chat","tc"->chat(player,args);case "togglechat"->toggleChat(player);case "sethome"->setHome(player);case "removehome","delhome"->removeHome(player);case "home"->home(player);case "leave"->leave(player);case "disband"->disband(player);default->{msg(player,"usage",Map.of());yield true;}};}
   private boolean validTeamName(String name){
     int min=plugin.getConfig().getInt("teams.name.min-length",2);
@@ -69,7 +86,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     String pattern=plugin.getConfig().getString("teams.name.pattern","^[A-Za-z0-9]+$");
     return name!=null&&name.length()>=min&&name.length()<=max&&name.matches(pattern);
   }
-  private boolean create(Player player,String name){if(!validTeamName(name)){msg(player,"invalid-name",Map.of());return true;}if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return true;}if(plugin.teams().nameTaken(name)){msg(player,"name-taken",Map.of());return true;}plugin.teams().create(name,player.getUniqueId());msg(player,"created",Map.of("team",name));return true;}
+  private boolean create(Player player,String name){if(!validTeamName(name)){msg(player,"invalid-name",Map.of());return true;}if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return true;}if(plugin.teams().nameTaken(name)){msg(player,"name-taken",Map.of());return true;}Team created=plugin.teams().create(name,player.getUniqueId());if(created==null){msg(player,"name-taken",Map.of());return true;}msg(player,"created",Map.of("team",name));return true;}
   private boolean invite(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(team.members().size()>=plugin.getConfig().getInt("teams.max-members",10)){msg(player,"team-full",Map.of());return true;}if(args.length!=2){msg(player,"usage",Map.of());return true;}Player target=Bukkit.getPlayerExact(args[1]);if(target==null){msg(player,"player-not-found",Map.of());return true;}if(plugin.teams().teamOf(target.getUniqueId())!=null){msg(player,"target-in-team",Map.of());return true;}long expires=System.currentTimeMillis()+plugin.getConfig().getLong("invites.duration-seconds",60)*1000;invites.put(target.getUniqueId(),new Invite(player.getUniqueId(),team.name(),expires));msg(player,"invited",Map.of("player",target.getName(),"team",team.name()));msg(target,"invite-received",Map.of("player",player.getName(),"team",team.name()));return true;}
   private boolean accept(Player player,String[] args){Invite invite=validInvite(player,args);if(invite==null)return true;Team team=plugin.teams().teamOf(invite.inviter());if(team==null||!team.name().equalsIgnoreCase(invite.team())){msg(player,"invite-expired",Map.of());return true;}if(!plugin.teams().addMember(team,player.getUniqueId(),plugin.getConfig().getInt("teams.max-members",10))){msg(player,"team-full",Map.of());return true;}invites.remove(player.getUniqueId());joined(player,team);return true;}
   private boolean deny(Player player,String[] args){if(validInvite(player,args)==null)return true;invites.remove(player.getUniqueId());msg(player,"denied",Map.of());return true;}
@@ -94,6 +111,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   private String replace(String text,Map<String,String> values){for(var entry:values.entrySet())text=text.replace("%"+entry.getKey()+"%",entry.getValue());return text;}
   // Public action bridge used by the configurable GUI action engine.
   public void inviteFromMenu(Player player,String target){invite(player,new String[]{"invite",target});}
+  public void openInviteMenu(Player player){if(leaderTeam(player)==null)return;plugin.gui().open("invite-player",Map.of("team",plugin.teams().teamOf(player.getUniqueId()).name()));}
   public void kickFromMenu(Player player,String target){kick(player,new String[]{"kick",target});}
   public void requestFromMenu(Player player,String team){request(player,new String[]{"request",team});}
   public void toggleSettingFromMenu(Player player,String setting){
