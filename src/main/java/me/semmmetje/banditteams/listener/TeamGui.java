@@ -204,6 +204,13 @@ public final class TeamGui implements Listener {
         execute(player, holder, actions);
     }
 
+    @EventHandler
+    public void drag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder)) return;
+        int topSize = event.getView().getTopInventory().getSize();
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < topSize)) event.setCancelled(true);
+    }
+
     private void execute(Player player, MenuHolder holder, List<String> actions) {
         for (String raw : actions) {
             String action = apply(raw == null ? "" : raw.trim(), variables(player, holder.context));
