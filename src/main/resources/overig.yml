@@ -1,0 +1,17 @@
+# Extra teksten en kleuren voor GUI's en dialogs.
+# Ondersteunt &-kleuren en &#RRGGBB hex-kleuren.
+
+teams:
+  join-status:
+    full: "&#f6d151→ Dit team zit nu vol"
+    disabled: "&#f6d151→ Join verzoeken staan uit"
+    available: "&#f6d151→ Stuur een join verzoek"
+
+create-dialog:
+  title: "&#d9a441&lCrew aanmaken"
+  description: "&7Kies een unieke crewnaam (2–10 tekens, letters en cijfers)."
+  input-label: "&#d9a441Crewnaam"
+  create-button: "&#67e86b&lCrew aanmaken"
+  create-tooltip: "&7Maak je nieuwe crew aan"
+  cancel-button: "&cAnnuleren"
+  cancel-tooltip: "&7Annuleer het aanmaken"
