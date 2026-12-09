@@ -37,8 +37,8 @@ public final class BanditTeams extends JavaPlugin {
     if(crewCommand!=null){crewCommand.unregister(Bukkit.getCommandMap());crewCommand=null;}
     if(!getConfig().getBoolean("custom-command.enabled",true))return;
     String name=getConfig().getString("custom-command.command","crew").trim().toLowerCase();
-    String aliasesValue=getConfig().getString("custom-command.aliases","crews");
-    List<String> aliases=aliasesValue.isBlank()?List.of():Arrays.stream(aliasesValue.split(",")).map(String::trim).filter(value->!value.isEmpty()).toList();
+    Object aliasesValue=getConfig().get("custom-command.aliases","crews");
+    List<String> aliases;if(aliasesValue instanceof List<?> values){aliases=values.stream().map(String::valueOf).map(String::trim).filter(value->!value.isEmpty()).toList();}else{String value=String.valueOf(aliasesValue);aliases=value.isBlank()?List.of():Arrays.stream(value.split(",")).map(String::trim).filter(alias->!alias.isEmpty()).toList();}
     crewCommand=new Command(name,"Create and manage your crew.","/"+name,aliases){
       @Override public boolean execute(CommandSender sender,String label,String[] args){return command.onCommand(sender,this,label,args);}
       @Override public List<String> tabComplete(CommandSender sender,String alias,String[] args,org.bukkit.Location location){return command.onTabComplete(sender,this,alias,args);}
