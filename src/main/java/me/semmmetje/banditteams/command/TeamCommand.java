@@ -28,7 +28,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
   private void openCreateDialog(Player player,String initial){
     DialogInput input=DialogInput.text("team_name",Text.component(plugin.messages().getString("dialogs.create.input-label","Crew name")))
-      .width(300).labelVisible(true).initial(initial).maxLength(plugin.getConfig().getInt("teams.name.max-length",10)).build();
+      .width(300).labelVisible(true).initial(initial).maxLength(Math.max(1, Math.min(64, plugin.getConfig().getInt("teams.name.max-length",10)))).build();
     DialogAction confirm=DialogAction.customClick((response,audience)->{
       if(!(audience instanceof Player callbackPlayer))return;
       String submitted=response.getText("team_name");
@@ -84,7 +84,12 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     int min=plugin.getConfig().getInt("teams.name.min-length",2);
     int max=plugin.getConfig().getInt("teams.name.max-length",10);
     String pattern=plugin.getConfig().getString("teams.name.pattern","^[A-Za-z0-9]+$");
-    return name!=null&&name.length()>=min&&name.length()<=max&&name.matches(pattern);
+    if (name == null || name.length() < min || name.length() > max) return false;
+    try { return name.matches(pattern); }
+    catch (java.util.regex.PatternSyntaxException exception) {
+      plugin.getLogger().warning("Invalid teams.name.pattern in config.yml; falling back to alphanumeric names.");
+      return name.matches("[A-Za-z0-9]+");
+    }
   }
   private boolean create(Player player,String name){if(!validTeamName(name)){msg(player,"invalid-name",Map.of());return true;}if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return true;}if(plugin.teams().nameTaken(name)){msg(player,"name-taken",Map.of());return true;}Team created=plugin.teams().create(name,player.getUniqueId());if(created==null){msg(player,"name-taken",Map.of());return true;}msg(player,"created",Map.of("team",name));return true;}
   private boolean invite(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(team.members().size()>=plugin.getConfig().getInt("teams.max-members",10)){msg(player,"team-full",Map.of());return true;}if(args.length!=2){msg(player,"usage",Map.of());return true;}Player target=Bukkit.getPlayerExact(args[1]);if(target==null){msg(player,"player-not-found",Map.of());return true;}if(plugin.teams().teamOf(target.getUniqueId())!=null){msg(player,"target-in-team",Map.of());return true;}long expires=System.currentTimeMillis()+plugin.getConfig().getLong("invites.duration-seconds",60)*1000;invites.put(target.getUniqueId(),new Invite(player.getUniqueId(),team.name(),expires));msg(player,"invited",Map.of("player",target.getName(),"team",team.name()));msg(target,"invite-received",Map.of("player",player.getName(),"team",team.name()));return true;}
@@ -111,7 +116,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   private String replace(String text,Map<String,String> values){for(var entry:values.entrySet())text=text.replace("%"+entry.getKey()+"%",entry.getValue());return text;}
   // Public action bridge used by the configurable GUI action engine.
   public void inviteFromMenu(Player player,String target){invite(player,new String[]{"invite",target});}
-  public void openInviteMenu(Player player){if(leaderTeam(player)==null)return;plugin.gui().open("invite-player",Map.of("team",plugin.teams().teamOf(player.getUniqueId()).name()));}
+  public void openInviteMenu(Player player){Team team=leaderTeam(player);if(team==null)return;plugin.gui().openInvite(player,team);}
   public void kickFromMenu(Player player,String target){kick(player,new String[]{"kick",target});}
   public void requestFromMenu(Player player,String team){request(player,new String[]{"request",team});}
   public void toggleSettingFromMenu(Player player,String setting){
