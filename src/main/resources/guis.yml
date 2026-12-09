@@ -39,7 +39,7 @@ invite-menu: invite-player
 
 menus:
   main:
-    title: "&#d9a441&lBANDIT TEAMS"
+    title: "<#d9a441:#f6d151>&lBANDIT TEAMS"
     size: 27
     border:
       material: BLACK_STAINED_GLASS_PANE
@@ -48,7 +48,7 @@ menus:
       all-teams:
         slot: 11
         material: PLAYER_HEAD
-        display_name: "&#d9a441&lALLE TEAMS"
+        display_name: "<#d9a441:#f6d151>&lALLE TEAMS"
         lore:
           - ""
           - "&7Bekijk alle bestaande teams."
