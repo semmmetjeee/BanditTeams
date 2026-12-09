@@ -139,4 +139,4 @@ Dynamic member/player entries also provide %target%, %role% and %online%. Team s
 
 ## Upgrade notes
 
-Existing teams.yml data is kept. Old root-level max-members and invite-duration-seconds values are migrated to the new nested config.yml settings. Player-facing text now lives in messages.yml; menu definitions live in guis.yml.
+Existing teams.yml data is kept. Old root-level max-members and invite-duration-seconds values are migrated to the new nested config.yml settings. Player-facing text now lives in messages.yml; menu definitions live in guis.yml. On first upgrade, custom messages from the old config.yml and dialog/join-status text from overig.yml are copied into messages.yml.
