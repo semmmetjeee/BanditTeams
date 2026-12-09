@@ -26,6 +26,7 @@ public final class TeamInviteManager {
     }
 
     public boolean invite(Player inviter, String targetName) {
+        pruneExpired();
         Team team = leaderTeam(inviter);
         if (team == null) return true;
         if (targetName == null || targetName.isBlank()) {
@@ -55,6 +56,7 @@ public final class TeamInviteManager {
     }
 
     public boolean accept(Player player, String inviterName) {
+        pruneExpired();
         Invite invite = validInvite(player, inviterName);
         if (invite == null) return true;
 
@@ -79,6 +81,7 @@ public final class TeamInviteManager {
     }
 
     public boolean deny(Player player, String inviterName) {
+        pruneExpired();
         if (validInvite(player, inviterName) == null) return true;
         invitations.remove(player.getUniqueId());
         send(player, "denied");
@@ -86,6 +89,7 @@ public final class TeamInviteManager {
     }
 
     public boolean request(Player player, String teamName) {
+        pruneExpired();
         if (teamName == null || teamName.isBlank()) {
             send(player, "usage");
             return true;
@@ -99,6 +103,7 @@ public final class TeamInviteManager {
     }
 
     public boolean requestJoin(Player player, Team requestedTeam) {
+        pruneExpired();
         Team team = requestedTeam == null ? null : plugin.teams().find(requestedTeam.name());
         if (team == null) {
             send(player, "crew-not-found");
@@ -128,6 +133,7 @@ public final class TeamInviteManager {
     }
 
     public boolean acceptRequest(Player leader, String targetName) {
+        pruneExpired();
         Team team = leaderTeam(leader);
         if (team == null) return true;
         Player target = requestPlayer(leader, team, targetName);
@@ -149,6 +155,7 @@ public final class TeamInviteManager {
     }
 
     public boolean denyRequest(Player leader, String targetName) {
+        pruneExpired();
         Team team = leaderTeam(leader);
         if (team == null) return true;
         Player target = requestPlayer(leader, team, targetName);
@@ -168,6 +175,13 @@ public final class TeamInviteManager {
         String search = prefix.toLowerCase(Locale.ROOT);
         return Bukkit.getOnlinePlayers().stream().map(Player::getName)
                 .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(search)).toList();
+    }
+
+    private void pruneExpired() {
+        long now = System.currentTimeMillis();
+        invitations.entrySet().removeIf(entry -> entry.getValue().expiresAt() < now);
+        joinRequests.values().forEach(pending -> pending.entrySet().removeIf(entry -> entry.getValue().expiresAt() < now));
+        joinRequests.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
 
     private Invite validInvite(Player player, String inviterName) {
