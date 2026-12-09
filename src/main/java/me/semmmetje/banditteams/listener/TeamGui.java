@@ -291,7 +291,10 @@ public final class TeamGui implements Listener {
         values.put("leader", name(team.leader()));
         values.put("members", String.valueOf(team.members().size()));
         values.put("max_members", String.valueOf(plugin.getConfig().getInt("teams.max-members", 10)));
-        values.put("join_status", team.members().size() >= plugin.getConfig().getInt("teams.max-members", 10) ? "&cFull" : team.joinRequestsEnabled() ? "&aOpen" : "&cClosed");
+        String joinStatusKey = team.members().size() >= plugin.getConfig().getInt("teams.max-members", 10)
+                ? "teams.join-status.full"
+                : team.joinRequestsEnabled() ? "teams.join-status.available" : "teams.join-status.disabled";
+        values.put("join_status", plugin.messages().getString(joinStatusKey, "&7Unknown"));
         values.put("setting_join-requests", team.joinRequestsEnabled() ? "&aON" : "&cOFF");
         values.put("setting_team-chat", team.teamChatEnabled() ? "&aON" : "&cOFF");
         values.put("setting_friendly-fire", team.friendlyFireEnabled() ? "&aON" : "&cOFF");
