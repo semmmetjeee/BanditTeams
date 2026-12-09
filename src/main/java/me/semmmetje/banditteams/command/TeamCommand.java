@@ -49,7 +49,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     ActionButton submit=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.create-button","Crew aanmaken")),Text.component(plugin.overig().getString("create-dialog.create-tooltip","Maak je nieuwe crew aan")),150,confirm);
     ActionButton cancel=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.cancel-button","Annuleren")),Text.component(plugin.overig().getString("create-dialog.cancel-tooltip","Annuleer het aanmaken")),150,null);
     Dialog dialog=Dialog.create(builder->builder.empty()
-      .base(DialogBase.builder(Text.component(plugin.overig().getString("create-dialog.title","Crew aanmaken"))
+      .base(DialogBase.builder(Text.component(plugin.overig().getString("create-dialog.title","Crew aanmaken")))
         .canCloseWithEscape(true)
         .body(List.of(DialogBody.plainMessage(Text.component(plugin.overig().getString("create-dialog.description","Kies een unieke crewnaam (2–10 tekens, letters en cijfers).")))))
         .inputs(List.of(input))
