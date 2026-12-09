@@ -149,14 +149,15 @@ public final class TeamGui implements Listener {
         if (material == null) material = Material.STONE;
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
+        Map<String, String> renderedVars = new HashMap<>(vars);
         if (meta != null) {
-            meta.setDisplayName(Text.color(apply(section.getString("display_name", section.getString("name", "")), vars)));
-            List<String> lore = section.getStringList("lore").stream().map(line -> Text.color(apply(line, vars))).toList();
+            meta.setDisplayName(Text.color(apply(section.getString("display_name", section.getString("name", "")), renderedVars)));
+            List<String> lore = section.getStringList("lore").stream().map(line -> Text.color(apply(line, renderedVars))).toList();
             if (!lore.isEmpty()) meta.setLore(lore);
             if (section.getBoolean("glow", false)) meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES, org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
             if (meta instanceof SkullMeta skull && !section.getString("head", "").isBlank()) {
-                OfflinePlayer owner = Bukkit.getOfflinePlayer(section.getString("head"));
+                OfflinePlayer owner = Bukkit.getOfflinePlayer(apply(section.getString("head"), renderedVars));
                 skull.setOwningPlayer(owner);
             }
             stack.setItemMeta(meta);
@@ -211,7 +212,7 @@ public final class TeamGui implements Listener {
             String type = action.substring(1, end).trim().toUpperCase(Locale.ROOT);
             String value = action.substring(end + 1).trim();
             switch (type) {
-                case "OPENMENU", "OPEN" -> Bukkit.getScheduler().runTask(plugin, () -> open(player, value, holder.context));
+                case "OPENMENU", "OPEN" -> open(player, value, holder.context);
                 case "CLOSE" -> player.closeInventory();
                 case "MESSAGE", "MSG" -> player.sendMessage(Text.component(value));
                 case "PLAYER", "COMMAND", "CMD" -> Bukkit.dispatchCommand(player, value);
@@ -228,16 +229,16 @@ public final class TeamGui implements Listener {
                 case "OPENMYTEAM" -> {
                     Team team = plugin.teams().teamOf(player.getUniqueId());
                     if (team == null) player.sendMessage(Text.component(plugin.getConfig().getString("messages.not-in-team", "&cYou are not in a team.")));
-                    else Bukkit.getScheduler().runTask(plugin, () -> open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name())));
+                    else open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name()));
                 }
-                case "OPENALLTEAMS" -> Bukkit.getScheduler().runTask(plugin, () -> open(player, guis.getString("all-teams-menu", "all-teams")));
+                case "OPENALLTEAMS" -> open(player, guis.getString("all-teams-menu", "all-teams"));
                 case "OPENMEMBERS" -> {
                     Team team = plugin.teams().teamOf(player.getUniqueId());
-                    if (team != null) Bukkit.getScheduler().runTask(plugin, () -> open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name())));
+                    if (team != null) open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name()));
                 }
                 case "OPENSETTINGS" -> {
                     Team team = plugin.teams().teamOf(player.getUniqueId());
-                    if (team != null) Bukkit.getScheduler().runTask(plugin, () -> open(player, guis.getString("settings-menu", "team-settings"), Map.of("team", team.name())));
+                    if (team != null) open(player, guis.getString("settings-menu", "team-settings"), Map.of("team", team.name()));
                 }
                 case "LEAVE" -> plugin.command().leaveFromMenu(player);
                 case "DISBAND" -> plugin.command().disbandFromMenu(player);
@@ -245,7 +246,7 @@ public final class TeamGui implements Listener {
                 case "TEAMHOME", "HOME" -> plugin.command().homeFromMenu(player);
                 case "PAGE" -> {
                     int next = value.equalsIgnoreCase("previous") ? holder.page - 1 : holder.page + 1;
-                    Bukkit.getScheduler().runTask(plugin, () -> openPage(player, holder, next));
+                    openPage(player, holder, next);
                 }
                 default -> plugin.getLogger().warning("Unknown GUI action: [" + type + "]");
             }
