@@ -30,8 +30,7 @@ public final class TeamGui implements Listener {
 
     public void reload() {
         File file = new File(plugin.getDataFolder(), "guis.yml");
-        if (file.exists()) guis = YamlConfiguration.loadConfiguration(file);
-        else guis = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "gui.yml"));
+        guis = YamlConfiguration.loadConfiguration(file);
     }
 
     // Compatibility entry points used by commands. Layout and click behavior are config-driven.
