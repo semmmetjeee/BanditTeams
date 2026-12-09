@@ -6,7 +6,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -65,7 +64,11 @@ public final class TeamInviteManager {
             send(player, "invite-expired");
             return true;
         }
-        if (!plugin.teams().addMember(team, player.getUniqueId(), maxMembers())) {
+        if (plugin.teams().teamOf(player.getUniqueId()) != null) {
+            send(player, "already-in-team");
+            return true;
+        }
+        if (team.members().size() >= maxMembers() || !plugin.teams().addMember(team, player.getUniqueId(), maxMembers())) {
             send(player, "team-full");
             return true;
         }
@@ -129,7 +132,12 @@ public final class TeamInviteManager {
         if (team == null) return true;
         Player target = requestPlayer(leader, team, targetName);
         if (target == null) return true;
-        if (!plugin.teams().addMember(team, target.getUniqueId(), maxMembers())) {
+        if (plugin.teams().teamOf(target.getUniqueId()) != null) {
+            send(leader, "target-in-team");
+            removeRequest(team, target.getUniqueId());
+            return true;
+        }
+        if (team.members().size() >= maxMembers() || !plugin.teams().addMember(team, target.getUniqueId(), maxMembers())) {
             send(leader, "team-full");
             return true;
         }
