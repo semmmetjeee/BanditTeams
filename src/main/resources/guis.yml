@@ -1,0 +1,302 @@
+# BanditTeams - GUI Menu Builder
+# Maak zoveel menu's aan als je wilt onder "menus".
+# Menu-ID's zijn de namen die je gebruikt in [OPENMENU] <id>.
+#
+# Algemene menu-instellingen:
+#   title: Inventory titel
+#   size: 9 t/m 54 slots (altijd een veelvoud van 9)
+#   border: optionele rand; slots kan een lijst of ranges bevatten (bijv. ["0-8", "45-53"])
+#   items: vaste items met slot(s), material, display_name, lore en actions
+#   populate: teams | members | online-players
+#   template: itemdefinitie voor iedere dynamische entry
+#   populate-slots: slots die gevuld worden met dynamische entries
+#   navigation: optionele vorige/volgende/paginering
+#
+# Beschikbare placeholders:
+#   Algemeen: %player%, %uuid%, %online%, %team%, %leader%, %members%, %max_members%, %join_status%
+#   Dynamische spelers: %target%, %role%, %online%
+#   Instellingen: %setting_join-requests%, %setting_team-chat%, %setting_friendly-fire%
+#
+# Actions worden in volgorde uitgevoerd:
+#   [OPENMENU] <menu-id>       [CLOSE]                 [MESSAGE] <tekst>
+#   [CREATETEAM]               [INVITEPLAYER] [speler] [TOGGLESETTING] <setting>
+#   [REQUESTJOIN] [team]       [OPENMYTEAM]            [OPENALLTEAMS]
+#   [OPENMEMBERS]              [OPENSETTINGS]          [LEAVE]
+#   [DISBAND]                  [SETHOME]               [TEAMHOME]
+#   [KICKPLAYER] <speler>      [PLAYER] <command>      [CONSOLE] <command>
+#   [PAGE] next|previous
+#
+# Voorbeeld:
+# actions:
+#   - "[MESSAGE] Hallo %player%!"
+#   - "[OPENMENU] all-teams"
+
+main-menu: main
+all-teams-menu: all-teams
+my-team-menu: my-team
+settings-menu: team-settings
+invite-menu: invite-player
+
+menus:
+  main:
+    title: "&#d9a441&lBANDIT TEAMS"
+    size: 27
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      display_name: " "
+    items:
+      all-teams:
+        slot: 11
+        material: PLAYER_HEAD
+        display_name: "&#d9a441&lALLE TEAMS"
+        lore:
+          - ""
+          - "&7Bekijk alle bestaande teams."
+          - ""
+          - "&8Klik om te openen"
+        actions:
+          - "[OPENMENU] all-teams"
+      my-team:
+        slot: 13
+        material: BOOK
+        display_name: "&#67e86b&lMIJN TEAM"
+        lore:
+          - ""
+          - "&7Bekijk je eigen team en beheer"
+          - "&7de instellingen en leden."
+          - ""
+          - "&8Klik om te openen"
+        actions:
+          - "[OPENMYTEAM]"
+      create-team:
+        slot: 15
+        material: EMERALD
+        display_name: "&#67e86b&lTEAM AANMAKEN"
+        lore:
+          - ""
+          - "&7Maak je eigen team aan."
+          - ""
+          - "&8Klik om te beginnen"
+        actions:
+          - "[CREATETEAM]"
+      close:
+        slot: 22
+        material: BARRIER
+        display_name: "&c&lSLUITEN"
+        lore:
+          - "&7Sluit dit menu."
+        actions:
+          - "[CLOSE]"
+
+  all-teams:
+    title: "&#d9a441&lALLE TEAMS"
+    size: 54
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      display_name: " "
+    populate: teams
+    populate-slots: ["10-16", "19-25", "28-34", "37-43"]
+    template:
+      material: PLAYER_HEAD
+      head: "%leader%"
+      display_name: "&#d9a441&l%team%"
+      lore:
+        - ""
+        - "&7Leider: &f%leader%"
+        - "&7Leden: &f%members%&7/&f%max_members%"
+        - "&7Status: %join_status%"
+        - ""
+        - "&eKlik om een joinverzoek te sturen."
+      actions:
+        - "[REQUESTJOIN] %team%"
+    items:
+      back:
+        slot: 49
+        material: BARRIER
+        display_name: "&cTerug"
+        lore:
+          - "&7Terug naar het hoofdmenu."
+        actions:
+          - "[OPENMENU] main"
+    navigation:
+      previous:
+        slot: 48
+        material: ARROW
+        display_name: "&#d9a441← Vorige pagina"
+      page:
+        slot: 50
+        material: PAPER
+        display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+      next:
+        slot: 51
+        material: ARROW
+        display_name: "&#d9a441Volgende pagina →"
+
+  my-team:
+    title: "&#d9a441&lTEAM: %team%"
+    size: 54
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      display_name: " "
+    populate: members
+    populate-slots: ["10-16", "19-25", "28-34"]
+    template:
+      material: PLAYER_HEAD
+      head: "%target%"
+      display_name: "&#d9a441%player%"
+      lore:
+        - "&7Rol: %role%"
+        - "&7Status: %online%"
+        - ""
+        - "&8Teamlid"
+      actions:
+        - "[MESSAGE] &7%player% &8- &7%role%"
+    items:
+      invite:
+        slot: 39
+        material: EMERALD
+        display_name: "&#67e86b&lSPELER UITNODIGEN"
+        lore:
+          - "&7Nodig een online speler uit."
+        actions:
+          - "[INVITEPLAYER]"
+      settings:
+        slot: 41
+        material: COMPARATOR
+        display_name: "&#d9a441&lTEAM INSTELLINGEN"
+        lore:
+          - "&7Pas de instellingen van je team aan."
+        actions:
+          - "[OPENSETTINGS]"
+      home:
+        slot: 43
+        material: RED_BED
+        display_name: "&#67e86b&lTEAM HOME"
+        lore:
+          - "&7Teleporteer naar de team home."
+        actions:
+          - "[TEAMHOME]"
+      leave:
+        slot: 45
+        material: OAK_DOOR
+        display_name: "&c&lTEAM VERLATEN"
+        lore:
+          - "&7Verlaat je huidige team."
+        actions:
+          - "[LEAVE]"
+      disband:
+        slot: 53
+        material: TNT
+        display_name: "&c&lTEAM OPHEFFEN"
+        lore:
+          - "&7Heft het team op (leider)."
+        actions:
+          - "[DISBAND]"
+    navigation:
+      previous:
+        slot: 48
+        material: ARROW
+        display_name: "&#d9a441← Vorige pagina"
+      page:
+        slot: 49
+        material: PAPER
+        display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+      next:
+        slot: 50
+        material: ARROW
+        display_name: "&#d9a441Volgende pagina →"
+
+  team-settings:
+    title: "&#d9a441&lINSTELLINGEN: %team%"
+    size: 45
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      display_name: " "
+    items:
+      join-requests:
+        slot: 20
+        setting: join-requests
+        material: LIME_DYE
+        enabled-material: LIME_DYE
+        disabled-material: RED_DYE
+        display_name: "&#d9a441&lJOINVERZOEKEN"
+        lore:
+          - "&7Sta toe dat spelers een verzoek sturen."
+          - ""
+          - "&7Status: %status%"
+          - "&eKlik om te wisselen."
+        actions:
+          - "[TOGGLESETTING] join-requests"
+      team-chat:
+        slot: 22
+        setting: team-chat
+        material: LIME_DYE
+        enabled-material: LIME_DYE
+        disabled-material: RED_DYE
+        display_name: "&#d9a441&lTEAM CHAT"
+        lore:
+          - "&7Sta privé teamchat toe."
+          - ""
+          - "&7Status: %status%"
+          - "&eKlik om te wisselen."
+        actions:
+          - "[TOGGLESETTING] team-chat"
+      friendly-fire:
+        slot: 24
+        setting: friendly-fire
+        material: RED_DYE
+        enabled-material: LIME_DYE
+        disabled-material: RED_DYE
+        display_name: "&#d9a441&lFRIENDLY FIRE"
+        lore:
+          - "&7Sta schade tussen teamleden toe."
+          - ""
+          - "&7Status: %status%"
+          - "&eKlik om te wisselen."
+        actions:
+          - "[TOGGLESETTING] friendly-fire"
+      back:
+        slot: 40
+        material: BARRIER
+        display_name: "&cTerug"
+        lore:
+          - "&7Terug naar je team."
+        actions:
+          - "[OPENMYTEAM]"
+
+  invite-player:
+    title: "&#d9a441&lSPELER UITNODIGEN"
+    size: 54
+    border:
+      material: BLACK_STAINED_GLASS_PANE
+      display_name: " "
+    populate: online-players
+    populate-slots: ["10-16", "19-25", "28-34", "37-43"]
+    template:
+      material: PLAYER_HEAD
+      head: "%target%"
+      display_name: "&#d9a441%target%"
+      lore:
+        - "&7Klik om deze speler uit te nodigen."
+      actions:
+        - "[INVITEPLAYER] %target%"
+    items:
+      back:
+        slot: 49
+        material: BARRIER
+        display_name: "&cTerug"
+        actions:
+          - "[OPENMYTEAM]"
+    navigation:
+      previous:
+        slot: 48
+        material: ARROW
+        display_name: "&#d9a441← Vorige pagina"
+      page:
+        slot: 50
+        material: PAPER
+        display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+      next:
+        slot: 51
+        material: ARROW
+        display_name: "&#d9a441Volgende pagina →"
