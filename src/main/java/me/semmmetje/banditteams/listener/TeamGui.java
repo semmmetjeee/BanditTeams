@@ -228,7 +228,7 @@ public final class TeamGui implements Listener {
                 case "REQUESTJOIN", "JOINREQUEST" -> plugin.command().requestFromMenu(player, value.isBlank() ? holder.context.getOrDefault("team", "") : value);
                 case "OPENMYTEAM" -> {
                     Team team = plugin.teams().teamOf(player.getUniqueId());
-                    if (team == null) player.sendMessage(Text.component(plugin.getConfig().getString("messages.not-in-team", "&cYou are not in a team.")));
+                    if (team == null) { player.closeInventory(); plugin.command().beginCreate(player); }
                     else open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name()));
                 }
                 case "OPENALLTEAMS" -> open(player, guis.getString("all-teams-menu", "all-teams"));
@@ -240,6 +240,7 @@ public final class TeamGui implements Listener {
                     Team team = plugin.teams().teamOf(player.getUniqueId());
                     if (team != null) open(player, guis.getString("settings-menu", "team-settings"), Map.of("team", team.name()));
                 }
+                case "KICKPLAYER", "KICK" -> plugin.command().kickFromMenu(player, value);
                 case "LEAVE" -> plugin.command().leaveFromMenu(player);
                 case "DISBAND" -> plugin.command().disbandFromMenu(player);
                 case "SETHOME" -> plugin.command().setHomeFromMenu(player);
