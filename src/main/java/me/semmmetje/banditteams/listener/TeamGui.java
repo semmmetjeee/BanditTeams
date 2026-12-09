@@ -38,6 +38,7 @@ public final class TeamGui implements Listener {
     public void teams(Player player) { open(player, guis.getString("all-teams-menu", "all-teams")); }
     public void members(Player player, Team team) { open(player, guis.getString("my-team-menu", "my-team"), Map.of("team", team.name())); }
     public void settings(Player player, Team team) { open(player, guis.getString("settings-menu", "team-settings"), Map.of("team", team.name())); }
+    public void openInvite(Player player, Team team) { open(player, guis.getString("invite-menu", "invite-player"), Map.of("team", team.name())); }
 
     public void open(Player player, String id) { open(player, id, Map.of()); }
 
