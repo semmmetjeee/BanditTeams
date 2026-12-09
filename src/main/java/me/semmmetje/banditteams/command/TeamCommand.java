@@ -104,8 +104,8 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
     if(updated!=null)plugin.gui().settings(player,updated);
     msg(player,"settings-updated",Map.of());
   }
-  public void leaveFromMenu(Player player){leave(player);}
-  public void disbandFromMenu(Player player){disband(player);}
+  public void leaveFromMenu(Player player){leave(player);if(plugin.teams().teamOf(player.getUniqueId())==null){player.closeInventory();plugin.gui().main(player);}}
+  public void disbandFromMenu(Player player){disband(player);if(plugin.teams().teamOf(player.getUniqueId())==null){player.closeInventory();plugin.gui().main(player);}}
   public void setHomeFromMenu(Player player){setHome(player);}
   public void removeHomeFromMenu(Player player){removeHome(player);}
   public void toggleChatFromMenu(Player player){toggleChat(player);}
