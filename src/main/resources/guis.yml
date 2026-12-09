@@ -198,6 +198,12 @@ menus:
           - "&7Heft het team op (leider)."
         actions:
           - "[DISBAND]"
+      back:
+        slot: 52
+        material: BARRIER
+        display_name: "&cTerug naar hoofdmenu"
+        actions:
+          - "[OPENMENU] main"
     navigation:
       previous:
         slot: 48
