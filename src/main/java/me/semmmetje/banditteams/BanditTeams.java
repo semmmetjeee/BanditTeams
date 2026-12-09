@@ -128,13 +128,17 @@ public final class BanditTeams extends JavaPlugin {
         }
         if (!getConfig().getBoolean("custom-command.enabled", true)) return;
 
-        String name = getConfig().getString("custom-command.command", "crew").trim().toLowerCase(Locale.ROOT);
-        if (name.isBlank()) name = "crew";
+        String configuredName = getConfig().getString("custom-command.command", "crew");
+        String name = configuredName == null ? "crew" : configuredName.trim().toLowerCase(Locale.ROOT);
+        if (!name.matches("[a-z0-9_-]+")) {
+            getLogger().warning("Invalid custom-command.command. Falling back to /crew.");
+            name = "crew";
+        }
 
         Object aliasesValue = getConfig().get("custom-command.aliases", List.of("team", "teams"));
         List<String> configuredAliases = aliasesValue instanceof List<?> values
                 ? values.stream().map(String::valueOf).map(String::trim).filter(value -> !value.isEmpty()).map(value -> value.toLowerCase(Locale.ROOT)).toList()
-                : Arrays.stream(String.valueOf(aliasesValue).split(",")).map(String::trim).filter(value -> !value.isEmpty()).map(value -> value.toLowerCase(Locale.ROOT)).toList();
+                : Arrays.stream(String.valueOf(aliasesValue).split(",")).map(String::trim).filter(value -> value.matches("[a-z0-9_-]+")).map(value -> value.toLowerCase(Locale.ROOT)).toList();
 
         LinkedHashSet<String> aliases = new LinkedHashSet<>(List.of("team", "teams", "crew"));
         aliases.addAll(configuredAliases);
