@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -102,6 +103,13 @@ public final class TeamChatManager implements Listener {
             Team currentTeam = plugin.teams().teamOf(player.getUniqueId());
             if (currentTeam != null && currentTeam.teamChatEnabled()) send(player, currentTeam, message);
         });
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        chatMode.remove(playerId);
+        spyOptOut.remove(playerId);
     }
 
     private String replace(String input, Map<String, String> placeholders) {
