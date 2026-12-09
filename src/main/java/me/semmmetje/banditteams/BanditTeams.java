@@ -1,8 +1,8 @@
 package me.semmmetje.banditteams;
 
 import me.semmmetje.banditteams.command.TeamCommand;
-import me.semmmetje.banditteams.listener.TeamPvpListener;
 import me.semmmetje.banditteams.listener.TeamGui;
+import me.semmmetje.banditteams.listener.TeamPvpListener;
 import me.semmmetje.banditteams.storage.TeamStore;
 import me.semmmetje.banditteams.util.TeamExpansion;
 import org.bukkit.Bukkit;
@@ -10,53 +10,124 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
-import java.io.File;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public final class BanditTeams extends JavaPlugin {
-  private TeamStore teams; private YamlConfiguration overig; private TeamExpansion expansion; private TeamCommand command; private TeamGui gui; private Command crewCommand;
+    private TeamStore teams;
+    private TeamCommand command;
+    private TeamGui gui;
+    private TeamExpansion expansion;
+    private YamlConfiguration messages;
+    private Command crewCommand;
 
-  @Override public void onEnable(){
-    saveDefaultConfig();saveResource("guis.yml",false);saveResource("gui.yml",false);saveResource("overig.yml",false);reloadOverig();teams=new TeamStore(this);gui=new TeamGui(this);command=new TeamCommand(this);
-    registerCrewCommand();
-    PluginCommand reload=getCommand("banditteams");
-    if(reload==null){getLogger().severe("Missing /banditteams command.");getServer().getPluginManager().disablePlugin(this);return;}
-    reload.setExecutor((sender,unused,label,args)->{
-      if(!sender.hasPermission("banditteams.admin")){command.send(sender,"no-permission",java.util.Map.of());return true;}
-      if(args.length==1&&args[0].equalsIgnoreCase("reload")){reloadConfig();reloadOverig();gui.reload();registerCrewCommand();command.send(sender,"reloaded",java.util.Map.of());return true;}
-      if(args.length>=1&&args[0].equalsIgnoreCase("admin")){return command.admin(sender,java.util.Arrays.copyOfRange(args,1,args.length));}
-      command.send(sender,"reload-usage",java.util.Map.of());return true;
-    });
-    getServer().getPluginManager().registerEvents(command,this);getServer().getPluginManager().registerEvents(new TeamPvpListener(this),this);getServer().getPluginManager().registerEvents(gui,this);
-    if(getServer().getPluginManager().getPlugin("PlaceholderAPI")!=null){expansion=new TeamExpansion(this);expansion.register();}
-  }
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        saveResource("guis.yml", false);
+        saveResource("messages.yml", false);
+        reloadPluginFiles();
 
-  private void registerCrewCommand(){
-    if(crewCommand!=null){crewCommand.unregister(Bukkit.getCommandMap());crewCommand=null;}
-    if(!getConfig().getBoolean("custom-command.enabled",true))return;
-    String name=getConfig().getString("custom-command.command","teams").trim().toLowerCase(java.util.Locale.ROOT);
-    if(name.isBlank())name="teams";
-    Object aliasesValue=getConfig().get("custom-command.aliases","team");
-    List<String> configuredAliases;
-    if(aliasesValue instanceof List<?> values){configuredAliases=values.stream().map(String::valueOf).map(String::trim).filter(value->!value.isEmpty()).map(value->value.toLowerCase(java.util.Locale.ROOT)).toList();}
-    else{String value=String.valueOf(aliasesValue);configuredAliases=value.isBlank()?List.of():Arrays.stream(value.split(",")).map(String::trim).filter(alias->!alias.isEmpty()).map(alias->alias.toLowerCase(java.util.Locale.ROOT)).toList();}
-    // Always expose both historical command names. Configured names remain supported too.
-    java.util.LinkedHashSet<String> aliasSet=new java.util.LinkedHashSet<>();
-    aliasSet.add("team");aliasSet.add("teams");aliasSet.addAll(configuredAliases);aliasSet.remove(name);
-    List<String> aliases=List.copyOf(aliasSet);
-    crewCommand=new Command(name,"Create and manage your crew.","/"+name,aliases){
-      @Override public boolean execute(CommandSender sender,String label,String[] args){return command.onCommand(sender,this,label,args);}
-      @Override public List<String> tabComplete(CommandSender sender,String alias,String[] args,org.bukkit.Location location){return command.onTabComplete(sender,this,alias,args);}
-    };
-    Bukkit.getCommandMap().register(getDescription().getName().toLowerCase(),crewCommand);
-  }
+        teams = new TeamStore(this);
+        command = new TeamCommand(this);
+        gui = new TeamGui(this);
 
-  @Override public void onDisable(){if(crewCommand!=null)crewCommand.unregister(Bukkit.getCommandMap());if(expansion!=null)expansion.unregister();}
-  private void reloadOverig(){overig=YamlConfiguration.loadConfiguration(new File(getDataFolder(),"overig.yml"));}
-  public YamlConfiguration overig(){return overig;}
-  public TeamStore teams(){return teams;}
-  public TeamCommand command(){return command;}
-  public TeamGui gui(){return gui;}
+        registerCrewCommand();
+        registerEvents();
+
+        PluginCommand adminCommand = getCommand("banditteams");
+        if (adminCommand == null) {
+            getLogger().severe("The banditteams command is missing from plugin.yml.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        adminCommand.setExecutor((sender, ignored, label, args) -> executeAdminCommand(sender, args));
+
+        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            expansion = new TeamExpansion(this);
+            expansion.register();
+        }
+        getLogger().info("BanditTeams enabled. Loaded " + teams.allTeams().size() + " teams.");
+    }
+
+    private void registerEvents() {
+        getServer().getPluginManager().registerEvents(command, this);
+        getServer().getPluginManager().registerEvents(new TeamPvpListener(this), this);
+        getServer().getPluginManager().registerEvents(gui, this);
+    }
+
+    private boolean executeAdminCommand(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("banditteams.admin")) {
+            command.send(sender, "no-permission", Map.of());
+            return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            reloadConfig();
+            reloadPluginFiles();
+            gui.reload();
+            registerCrewCommand();
+            command.send(sender, "reloaded", Map.of());
+            return true;
+        }
+        if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
+            return command.admin(sender, Arrays.copyOfRange(args, 1, args.length));
+        }
+        command.send(sender, "reload-usage", Map.of());
+        return true;
+    }
+
+    private void reloadPluginFiles() {
+        File messageFile = new File(getDataFolder(), "messages.yml");
+        messages = YamlConfiguration.loadConfiguration(messageFile);
+    }
+
+    private void registerCrewCommand() {
+        if (crewCommand != null) {
+            crewCommand.unregister(Bukkit.getCommandMap());
+            crewCommand = null;
+        }
+        if (!getConfig().getBoolean("custom-command.enabled", true)) return;
+
+        String name = getConfig().getString("custom-command.command", "crew").trim().toLowerCase(Locale.ROOT);
+        if (name.isBlank()) name = "crew";
+
+        Object aliasesValue = getConfig().get("custom-command.aliases", List.of("team", "teams"));
+        List<String> configuredAliases = aliasesValue instanceof List<?> values
+                ? values.stream().map(String::valueOf).map(String::trim).filter(value -> !value.isEmpty()).map(value -> value.toLowerCase(Locale.ROOT)).toList()
+                : Arrays.stream(String.valueOf(aliasesValue).split(",")).map(String::trim).filter(value -> !value.isEmpty()).map(value -> value.toLowerCase(Locale.ROOT)).toList();
+
+        LinkedHashSet<String> aliases = new LinkedHashSet<>(List.of("team", "teams", "crew"));
+        aliases.addAll(configuredAliases);
+        aliases.remove(name);
+
+        crewCommand = new Command(name, "Create and manage your crew.", "/" + name, List.copyOf(aliases)) {
+            @Override
+            public boolean execute(CommandSender sender, String label, String[] args) {
+                return command.onCommand(sender, this, label, args);
+            }
+
+            @Override
+            public List<String> tabComplete(CommandSender sender, String alias, String[] args, org.bukkit.Location location) {
+                return command.onTabComplete(sender, this, alias, args);
+            }
+        };
+        Bukkit.getCommandMap().register(getDescription().getName().toLowerCase(Locale.ROOT), crewCommand);
+    }
+
+    @Override
+    public void onDisable() {
+        if (crewCommand != null) crewCommand.unregister(Bukkit.getCommandMap());
+        if (expansion != null) expansion.unregister();
+    }
+
+    public YamlConfiguration messages() { return messages; }
+    public TeamStore teams() { return teams; }
+    public TeamCommand command() { return command; }
+    public TeamGui gui() { return gui; }
 }
