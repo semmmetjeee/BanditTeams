@@ -3,6 +3,12 @@
 
 prefix: "&#d9a441&lCREW &8» &f"
 
+teams:
+  join-status:
+    full: "&cThis crew is full."
+    disabled: "&cJoin requests are disabled."
+    available: "&aSend a join request."
+
 no-permission: "%prefix%&cYou do not have permission."
 player-only: "%prefix%&cOnly players can do this."
 usage: "%prefix%&7/crew create <name>, invite <player>, accept <player>, deny <player>, list, members, kick <player>, joinrequest <crew>, acceptrequest <player>, denyrequest <player>, settings, chat <message>, togglechat, sethome, removehome, home, leave, disband, spy"
