@@ -36,9 +36,16 @@ public final class BanditTeams extends JavaPlugin {
   private void registerCrewCommand(){
     if(crewCommand!=null){crewCommand.unregister(Bukkit.getCommandMap());crewCommand=null;}
     if(!getConfig().getBoolean("custom-command.enabled",true))return;
-    String name=getConfig().getString("custom-command.command","crew").trim().toLowerCase();
-    Object aliasesValue=getConfig().get("custom-command.aliases","crews");
-    List<String> aliases;if(aliasesValue instanceof List<?> values){aliases=values.stream().map(String::valueOf).map(String::trim).filter(value->!value.isEmpty()).toList();}else{String value=String.valueOf(aliasesValue);aliases=value.isBlank()?List.of():Arrays.stream(value.split(",")).map(String::trim).filter(alias->!alias.isEmpty()).toList();}
+    String name=getConfig().getString("custom-command.command","teams").trim().toLowerCase(java.util.Locale.ROOT);
+    if(name.isBlank())name="teams";
+    Object aliasesValue=getConfig().get("custom-command.aliases","team");
+    List<String> configuredAliases;
+    if(aliasesValue instanceof List<?> values){configuredAliases=values.stream().map(String::valueOf).map(String::trim).filter(value->!value.isEmpty()).map(value->value.toLowerCase(java.util.Locale.ROOT)).toList();}
+    else{String value=String.valueOf(aliasesValue);configuredAliases=value.isBlank()?List.of():Arrays.stream(value.split(",")).map(String::trim).filter(alias->!alias.isEmpty()).map(alias->alias.toLowerCase(java.util.Locale.ROOT)).toList();}
+    // Always expose both historical command names. Configured names remain supported too.
+    java.util.LinkedHashSet<String> aliasSet=new java.util.LinkedHashSet<>();
+    aliasSet.add("team");aliasSet.add("teams");aliasSet.addAll(configuredAliases);aliasSet.remove(name);
+    List<String> aliases=List.copyOf(aliasSet);
     crewCommand=new Command(name,"Create and manage your crew.","/"+name,aliases){
       @Override public boolean execute(CommandSender sender,String label,String[] args){return command.onCommand(sender,this,label,args);}
       @Override public List<String> tabComplete(CommandSender sender,String alias,String[] args,org.bukkit.Location location){return command.onTabComplete(sender,this,alias,args);}
