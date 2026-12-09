@@ -88,6 +88,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   private String replace(String text,Map<String,String> values){for(var entry:values.entrySet())text=text.replace("%"+entry.getKey()+"%",entry.getValue());return text;}
   // Public action bridge used by the configurable GUI action engine.
   public void inviteFromMenu(Player player,String target){invite(player,new String[]{"invite",target});}
+  public void kickFromMenu(Player player,String target){kick(player,new String[]{"kick",target});}
   public void requestFromMenu(Player player,String team){request(player,new String[]{"request",team});}
   public void toggleSettingFromMenu(Player player,String setting){
     Team team=leaderTeam(player);if(team==null)return;
