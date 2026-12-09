@@ -123,14 +123,20 @@ menus:
         slot: 48
         material: ARROW
         display_name: "&#d9a441← Vorige pagina"
+        actions:
+          - "[PAGE] previous"
       page:
         slot: 50
         material: PAPER
         display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+        actions:
+          - "[MESSAGE] &7Pagina %page%/%pages%"
       next:
         slot: 51
         material: ARROW
         display_name: "&#d9a441Volgende pagina →"
+        actions:
+          - "[PAGE] next"
 
   my-team:
     title: "&#d9a441&lTEAM: %team%"
@@ -197,14 +203,20 @@ menus:
         slot: 48
         material: ARROW
         display_name: "&#d9a441← Vorige pagina"
+        actions:
+          - "[PAGE] previous"
       page:
         slot: 49
         material: PAPER
         display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+        actions:
+          - "[MESSAGE] &7Pagina %page%/%pages%"
       next:
         slot: 50
         material: ARROW
         display_name: "&#d9a441Volgende pagina →"
+        actions:
+          - "[PAGE] next"
 
   team-settings:
     title: "&#d9a441&lINSTELLINGEN: %team%"
@@ -292,11 +304,17 @@ menus:
         slot: 48
         material: ARROW
         display_name: "&#d9a441← Vorige pagina"
+        actions:
+          - "[PAGE] previous"
       page:
         slot: 50
         material: PAPER
         display_name: "&fPagina &#d9a441%page%&f/&#d9a441%pages%"
+        actions:
+          - "[MESSAGE] &7Pagina %page%/%pages%"
       next:
         slot: 51
         material: ARROW
         display_name: "&#d9a441Volgende pagina →"
+        actions:
+          - "[PAGE] next"
