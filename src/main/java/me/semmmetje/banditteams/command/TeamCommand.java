@@ -10,14 +10,56 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickCallback;
 import java.util.*;
 
 public final class TeamCommand implements CommandExecutor, TabCompleter, Listener {
   private record Invite(UUID inviter,String team,long expiresAt){} private record Request(UUID player,long expiresAt){}
-  private final BanditTeams plugin; private final Map<UUID,Invite> invites=new HashMap<>(); private final Map<String,Map<UUID,Request>> requests=new HashMap<>(); private final Set<UUID> creating=new HashSet<>(); private final Set<UUID> teamChatUsers=Collections.synchronizedSet(new HashSet<>()); private final Set<UUID> spyDisabled=Collections.synchronizedSet(new HashSet<>()); private final Map<UUID,Long> disbandConfirmations=new HashMap<>();
+  private final BanditTeams plugin; private final Map<UUID,Invite> invites=new HashMap<>(); private final Map<String,Map<UUID,Request>> requests=new HashMap<>(); private final Set<UUID> teamChatUsers=Collections.synchronizedSet(new HashSet<>()); private final Set<UUID> spyDisabled=Collections.synchronizedSet(new HashSet<>()); private final Map<UUID,Long> disbandConfirmations=new HashMap<>();
   public TeamCommand(BanditTeams plugin){this.plugin=plugin;}
-  public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}creating.add(player.getUniqueId());msg(player,"create-chat",Map.of());}
-  @EventHandler public void chat(AsyncPlayerChatEvent event){Player player=event.getPlayer();if(creating.remove(player.getUniqueId())){event.setCancelled(true);String name=event.getMessage().trim();Bukkit.getScheduler().runTask(plugin,()->create(player,name));return;}if(!teamChatUsers.contains(player.getUniqueId()))return;Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null||!team.teamChatEnabled()){teamChatUsers.remove(player.getUniqueId());return;}event.setCancelled(true);String message=event.getMessage();Bukkit.getScheduler().runTask(plugin,()->sendTeamChat(player,team,message));}
+  public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
+  private void openCreateDialog(Player player,String initial){
+    DialogInput input=DialogInput.text("team_name",Component.text("Crewnaam"))
+      .width(300).labelVisible(true).initial(initial).maxLength(10).build();
+    DialogAction confirm=DialogAction.customClick((response,audience)->{
+      if(!(audience instanceof Player callbackPlayer))return;
+      String submitted=response.getText("team_name");
+      String name=submitted==null?"":submitted.trim();
+      if(!name.matches("[A-Za-z0-9]{2,10}")){
+        msg(callbackPlayer,"invalid-name",Map.of());
+        reopenCreateDialog(callbackPlayer,name);
+        return;
+      }
+      if(plugin.teams().teamOf(callbackPlayer.getUniqueId())!=null){msg(callbackPlayer,"already-in-team",Map.of());return;}
+      if(plugin.teams().nameTaken(name)){
+        msg(callbackPlayer,"name-taken",Map.of());
+        reopenCreateDialog(callbackPlayer,name);
+        return;
+      }
+      create(callbackPlayer,name);
+    },ClickCallback.Options.builder().uses(1).build());
+    ActionButton submit=ActionButton.create(Component.text("Crew aanmaken"),Component.text("Maak je nieuwe crew aan"),150,confirm);
+    ActionButton cancel=ActionButton.create(Component.text("Annuleren"),Component.text("Annuleer het aanmaken"),150,null);
+    Dialog dialog=Dialog.create(builder->builder.empty()
+      .base(DialogBase.builder(Component.text("Crew aanmaken"))
+        .canCloseWithEscape(true)
+        .inputs(List.of(input))
+        .build())
+      .type(DialogType.confirmation(submit,cancel)));
+    player.showDialog(dialog);
+  }
+  private void reopenCreateDialog(Player player,String value){
+    player.closeDialog();
+    Bukkit.getScheduler().runTask(plugin,()->{if(player.isOnline()&&plugin.teams().teamOf(player.getUniqueId())==null)openCreateDialog(player,value);});
+  }
+  @EventHandler public void chat(AsyncPlayerChatEvent event){Player player=event.getPlayer();if(!teamChatUsers.contains(player.getUniqueId()))return;Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null||!team.teamChatEnabled()){teamChatUsers.remove(player.getUniqueId());return;}event.setCancelled(true);String message=event.getMessage();Bukkit.getScheduler().runTask(plugin,()->sendTeamChat(player,team,message));}
   @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){if(!(sender instanceof Player player)){msg(sender,"player-only",Map.of());return true;}if(args.length>0&&args[0].equalsIgnoreCase("spy")){if(!player.hasPermission("banditteams.spy")){msg(player,"no-permission",Map.of());return true;}if(spyDisabled.remove(player.getUniqueId()))msg(player,"team-chat-spy-enabled",Map.of());else{spyDisabled.add(player.getUniqueId());msg(player,"team-chat-spy-disabled",Map.of());}return true;}if(!player.hasPermission("banditteams.use")){msg(player,"no-permission",Map.of());return true;}if(args.length==0){plugin.gui().teams(player);return true;}return switch(args[0].toLowerCase(Locale.ROOT)){case "create"->{if(args.length!=2){msg(player,"usage",Map.of());yield true;}yield create(player,args[1]);}case "invite"->invite(player,args);case "accept"->accept(player,args);case "deny"->deny(player,args);case "list"->{plugin.gui().teams(player);yield true;}case "members"->members(player);case "kick"->kick(player,args);case "joinrequest","request"->request(player,args);case "acceptrequest"->acceptRequest(player,args);case "denyrequest"->denyRequest(player,args);case "settings"->settings(player);case "chat","tc"->chat(player,args);case "togglechat"->toggleChat(player);case "sethome"->setHome(player);case "removehome","delhome"->removeHome(player);case "home"->home(player);case "leave"->leave(player);case "disband"->disband(player);default->{msg(player,"usage",Map.of());yield true;}};}
   private boolean create(Player player,String name){if(!name.matches("[A-Za-z0-9]{2,10}")){msg(player,"invalid-name",Map.of());return true;}if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return true;}if(plugin.teams().nameTaken(name)){msg(player,"name-taken",Map.of());return true;}plugin.teams().create(name,player.getUniqueId());msg(player,"created",Map.of("team",name));return true;}
   private boolean invite(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(team.members().size()>=plugin.getConfig().getInt("max-members",10)){msg(player,"team-full",Map.of());return true;}if(args.length!=2){msg(player,"usage",Map.of());return true;}Player target=Bukkit.getPlayerExact(args[1]);if(target==null){msg(player,"player-not-found",Map.of());return true;}if(plugin.teams().teamOf(target.getUniqueId())!=null){msg(player,"target-in-team",Map.of());return true;}long expires=System.currentTimeMillis()+plugin.getConfig().getLong("invite-duration-seconds",60)*1000;invites.put(target.getUniqueId(),new Invite(player.getUniqueId(),team.name(),expires));msg(player,"invited",Map.of("player",target.getName(),"team",team.name()));msg(target,"invite-received",Map.of("player",player.getName(),"team",team.name()));return true;}
