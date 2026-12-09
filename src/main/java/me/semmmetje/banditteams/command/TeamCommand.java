@@ -85,6 +85,10 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
   public boolean admin(CommandSender sender,String[] args){if(args.length!=2||!args[0].equalsIgnoreCase("disband")){msg(sender,"admin-usage",Map.of());return true;}Team team=plugin.teams().allTeams().stream().filter(value->value.name().equalsIgnoreCase(args[1])).findFirst().orElse(null);if(team==null){msg(sender,"crew-not-found",Map.of());return true;}if(plugin.teams().disband(team)){plugin.chat().removeAll(team.members());for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null)msg(member,"disbanded-member",Map.of("team",team.name()));}msg(sender,"admin-disbanded",Map.of("team",team.name()));}return true;}
   // Public action bridge used by the configurable GUI action engine.
   public void inviteFromMenu(Player player,String target){plugin.invites().invite(player,target);}
+  public void acceptInviteFromMenu(Player player,String inviter){plugin.invites().accept(player,inviter);}
+  public void denyInviteFromMenu(Player player,String inviter){plugin.invites().deny(player,inviter);}
+  public void acceptRequestFromMenu(Player player,String target){plugin.invites().acceptRequest(player,target);}
+  public void denyRequestFromMenu(Player player,String target){plugin.invites().denyRequest(player,target);}
   public void openInviteMenu(Player player){Team team=leaderTeam(player);if(team==null)return;plugin.gui().openInvite(player,team);}
   public void kickFromMenu(Player player,String target){kick(player,new String[]{"kick",target});}
   public void requestFromMenu(Player player,String team){plugin.invites().request(player,team);}
@@ -103,6 +107,8 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
   public void leaveFromMenu(Player player){leave(player);}
   public void disbandFromMenu(Player player){disband(player);}
   public void setHomeFromMenu(Player player){setHome(player);}
+  public void removeHomeFromMenu(Player player){removeHome(player);}
+  public void toggleChatFromMenu(Player player){toggleChat(player);}
   public void homeFromMenu(Player player){home(player);}
   private boolean kick(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(args.length!=2){msg(player,"usage",Map.of());return true;}OfflinePlayer target=Bukkit.getOfflinePlayer(args[1]);if(target.getName()==null||!team.members().contains(target.getUniqueId())){msg(player,"player-not-found",Map.of());return true;}if(target.getUniqueId().equals(team.leader())){msg(player,"cannot-kick-leader",Map.of());return true;}plugin.teams().removeMember(team,target.getUniqueId());plugin.chat().remove(target.getUniqueId());msg(player,"kicked",Map.of("player",target.getName()));if(target.isOnline()&&target.getPlayer()!=null)msg(target.getPlayer(),"kicked-target",Map.of("team",team.name()));return true;}
   private Team leaderTeam(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return null;}if(!team.leader().equals(player.getUniqueId())){msg(player,"leader-only",Map.of());return null;}return team;}
