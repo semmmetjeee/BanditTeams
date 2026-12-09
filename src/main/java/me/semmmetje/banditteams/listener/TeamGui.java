@@ -97,7 +97,8 @@ public final class TeamGui implements Listener {
         vars.put("page", String.valueOf(page + 1));
         vars.put("pages", String.valueOf(pages));
         holder.inventory.setItem(slot, build(player, section, vars));
-        holder.actions.put(slot, List.of(type.equals("previous") ? "[PAGE] previous" : type.equals("next") ? "[PAGE] next" : "[MESSAGE] " + apply(section.getString("message", "&7Page %page%/%pages%"), vars)));
+        List<String> actions = section.getStringList("actions");
+        holder.actions.put(slot, actions.stream().map(action -> apply(action, vars)).toList());
     }
 
     private void inventorySet(MenuHolder holder, int slot, ItemStack item) {
