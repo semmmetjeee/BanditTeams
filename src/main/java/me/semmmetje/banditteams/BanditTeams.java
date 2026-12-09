@@ -5,6 +5,7 @@ import me.semmmetje.banditteams.listener.TeamGui;
 import me.semmmetje.banditteams.listener.TeamPvpListener;
 import me.semmmetje.banditteams.storage.TeamStore;
 import me.semmmetje.banditteams.service.TeamChatManager;
+import me.semmmetje.banditteams.service.TeamInviteManager;
 import me.semmmetje.banditteams.util.TeamExpansion;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -24,6 +25,7 @@ public final class BanditTeams extends JavaPlugin {
     private TeamStore teams;
     private TeamCommand command;
     private TeamChatManager chat;
+    private TeamInviteManager invites;
     private TeamGui gui;
     private TeamExpansion expansion;
     private YamlConfiguration messages;
@@ -39,6 +41,7 @@ public final class BanditTeams extends JavaPlugin {
 
         teams = new TeamStore(this);
         chat = new TeamChatManager(this);
+        invites = new TeamInviteManager(this);
         command = new TeamCommand(this);
         gui = new TeamGui(this);
 
@@ -161,5 +164,6 @@ public final class BanditTeams extends JavaPlugin {
     public TeamStore teams() { return teams; }
     public TeamCommand command() { return command; }
     public TeamChatManager chat() { return chat; }
+    public TeamInviteManager invites() { return invites; }
     public TeamGui gui() { return gui; }
 }
