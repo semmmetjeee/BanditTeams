@@ -60,7 +60,7 @@ public final class Text {
             if (input.startsWith("<#", index)) return index;
             if (input.charAt(index) == '&' && index + 1 < input.length()) {
                 char code = Character.toLowerCase(input.charAt(index + 1));
-                if ("0123456789abcdefklmnor".indexOf(code) >= 0) return index;
+                if ("0123456789abcdefr".indexOf(code) >= 0) return index;
             }
         }
         return input.length();
