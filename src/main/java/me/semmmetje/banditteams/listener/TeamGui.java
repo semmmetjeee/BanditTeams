@@ -300,7 +300,7 @@ public final class TeamGui implements Listener {
         if (team != null) vars.putAll(teamVariables(team));
         else vars.putIfAbsent("team", "");
         vars.put("online", String.valueOf(Bukkit.getOnlinePlayers().size()));
-        vars.put("max_members", String.valueOf(plugin.getConfig().getInt("max-members", 10)));
+        vars.put("max_members", String.valueOf(plugin.getConfig().getInt("teams.max-members", 10)));
         for (String key : List.of("join-requests", "team-chat", "friendly-fire")) {
             if (team != null) vars.put("setting_" + key, settingEnabled(team, key) ? "&aON" : "&cOFF");
         }
@@ -312,8 +312,8 @@ public final class TeamGui implements Listener {
         values.put("team", team.name());
         values.put("leader", name(team.leader()));
         values.put("members", String.valueOf(team.members().size()));
-        values.put("max_members", String.valueOf(plugin.getConfig().getInt("max-members", 10)));
-        values.put("join_status", team.members().size() >= plugin.getConfig().getInt("max-members", 10) ? "&cFull" : team.joinRequestsEnabled() ? "&aOpen" : "&cClosed");
+        values.put("max_members", String.valueOf(plugin.getConfig().getInt("teams.max-members", 10)));
+        values.put("join_status", team.members().size() >= plugin.getConfig().getInt("teams.max-members", 10) ? "&cFull" : team.joinRequestsEnabled() ? "&aOpen" : "&cClosed");
         values.put("setting_join-requests", team.joinRequestsEnabled() ? "&aON" : "&cOFF");
         values.put("setting_team-chat", team.teamChatEnabled() ? "&aON" : "&cOFF");
         values.put("setting_friendly-fire", team.friendlyFireEnabled() ? "&aON" : "&cOFF");
