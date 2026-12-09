@@ -117,7 +117,8 @@ public final class TeamGui implements Listener {
         }
         Material material = Material.matchMaterial(materialName);
         if (material == null) material = Material.STONE;
-        ItemStack stack = new ItemStack(material);
+        int amount = Math.max(1, Math.min(64, section.getInt("amount", 1)));
+        ItemStack stack = new ItemStack(material, amount);
         ItemMeta meta = stack.getItemMeta();
         Map<String, String> renderedVars = new HashMap<>(vars);
         if (meta != null) {
@@ -125,6 +126,8 @@ public final class TeamGui implements Listener {
             List<String> lore = section.getStringList("lore").stream().map(line -> Text.color(apply(line, renderedVars))).toList();
             if (!lore.isEmpty()) meta.setLore(lore);
             if (section.getBoolean("glow", false)) meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
+            if (section.contains("custom-model-data")) meta.setCustomModelData(section.getInt("custom-model-data"));
+            meta.setUnbreakable(section.getBoolean("unbreakable", false));
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES, org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
             if (meta instanceof SkullMeta skull && !section.getString("head", "").isBlank()) {
                 OfflinePlayer owner = Bukkit.getOfflinePlayer(apply(section.getString("head"), renderedVars));
