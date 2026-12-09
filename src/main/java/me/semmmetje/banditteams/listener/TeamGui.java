@@ -45,7 +45,7 @@ public final class TeamGui implements Listener {
     public void open(Player player, String id, Map<String, String> context) {
         ConfigurationSection menu = guis.getConfigurationSection("menus." + id);
         if (menu == null) {
-            player.sendMessage(Text.component(plugin.getConfig().getString("messages.unknown-menu", "&cMenu not found: %menu%").replace("%menu%", id)));
+            player.sendMessage(Text.component(plugin.messages().getString("unknown-menu", "&cMenu not found: %menu%").replace("%menu%", id)));
             return;
         }
         int size = normalizeSize(menu.getInt("size", menu.getInt("rows", 3) * 9));
