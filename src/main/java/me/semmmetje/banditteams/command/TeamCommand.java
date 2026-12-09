@@ -47,7 +47,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
     Dialog dialog=Dialog.create(builder->builder.empty()
       .base(DialogBase.builder(Text.component(plugin.messages().getString("dialogs.create.title","Create a crew")))
         .canCloseWithEscape(true)
-        .body(List.of(DialogBody.plainMessage(Text.component(plugin.messages().getString("dialogs.create.description","Choose a unique crew name.")))))
+        .body(List.of(DialogBody.plainMessage(Text.component(plugin.messages().getString("dialogs.create.description","Choose a unique crew name.").replace("%min%",String.valueOf(plugin.getConfig().getInt("teams.name.min-length",2))).replace("%max%",String.valueOf(plugin.getConfig().getInt("teams.name.max-length",10)))))))
         .inputs(List.of(input))
         .build())
       .type(DialogType.confirmation(submit,cancel)));
@@ -124,6 +124,8 @@ public final class TeamCommand implements CommandExecutor, TabCompleter {
     Map<String,String> all=new HashMap<>(vars);
     all.put("prefix",plugin.messages().getString("prefix",""));
     all.put("duration",String.valueOf(plugin.getConfig().getLong("invites.duration-seconds",60)));
+    all.put("min",String.valueOf(plugin.getConfig().getInt("teams.name.min-length",2)));
+    all.put("max",String.valueOf(plugin.getConfig().getInt("teams.name.max-length",10)));
     for(var entry:all.entrySet()) value=value.replace("%"+entry.getKey()+"%",entry.getValue());
     target.sendMessage(Text.component(value));
   }
