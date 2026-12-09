@@ -19,7 +19,7 @@ public final class BanditTeams extends JavaPlugin {
   private TeamStore teams; private YamlConfiguration overig; private TeamExpansion expansion; private TeamCommand command; private TeamGui gui; private Command crewCommand;
 
   @Override public void onEnable(){
-    saveDefaultConfig();saveResource("gui.yml",false);saveResource("overig.yml",false);reloadOverig();teams=new TeamStore(this);gui=new TeamGui(this);command=new TeamCommand(this);
+    saveDefaultConfig();saveResource("guis.yml",false);saveResource("gui.yml",false);saveResource("overig.yml",false);reloadOverig();teams=new TeamStore(this);gui=new TeamGui(this);command=new TeamCommand(this);
     registerCrewCommand();
     PluginCommand reload=getCommand("banditteams");
     if(reload==null){getLogger().severe("Missing /banditteams command.");getServer().getPluginManager().disablePlugin(this);return;}
