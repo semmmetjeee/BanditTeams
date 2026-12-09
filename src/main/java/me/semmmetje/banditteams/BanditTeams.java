@@ -136,8 +136,9 @@ public final class BanditTeams extends JavaPlugin {
         }
 
         Object aliasesValue = getConfig().get("custom-command.aliases", List.of("team", "teams"));
+        if (aliasesValue == null) aliasesValue = List.of();
         List<String> configuredAliases = aliasesValue instanceof List<?> values
-                ? values.stream().map(String::valueOf).map(String::trim).filter(value -> !value.isEmpty()).map(value -> value.toLowerCase(Locale.ROOT)).toList()
+                ? values.stream().map(String::valueOf).map(String::trim).filter(value -> value.matches("[a-z0-9_-]+")).map(value -> value.toLowerCase(Locale.ROOT)).toList()
                 : Arrays.stream(String.valueOf(aliasesValue).split(",")).map(String::trim).filter(value -> value.matches("[a-z0-9_-]+")).map(value -> value.toLowerCase(Locale.ROOT)).toList();
 
         LinkedHashSet<String> aliases = new LinkedHashSet<>(List.of("team", "teams", "crew"));
