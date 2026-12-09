@@ -27,7 +27,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public TeamCommand(BanditTeams plugin){this.plugin=plugin;}
   public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
   private void openCreateDialog(Player player,String initial){
-    DialogInput input=DialogInput.text("team_name",Text.component(plugin.overig().getString("create-dialog.input-label","Crewnaam")))
+    DialogInput input=DialogInput.text("team_name",Text.component(plugin.messages().getString("dialogs.create.input-label","Crew name")))
       .width(300).labelVisible(true).initial(initial).maxLength(10).build();
     DialogAction confirm=DialogAction.customClick((response,audience)->{
       if(!(audience instanceof Player callbackPlayer))return;
@@ -46,12 +46,12 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
       }
       create(callbackPlayer,name);
     },ClickCallback.Options.builder().uses(1).build());
-    ActionButton submit=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.create-button","Crew aanmaken")),Text.component(plugin.overig().getString("create-dialog.create-tooltip","Maak je nieuwe crew aan")),150,confirm);
-    ActionButton cancel=ActionButton.create(Text.component(plugin.overig().getString("create-dialog.cancel-button","Annuleren")),Text.component(plugin.overig().getString("create-dialog.cancel-tooltip","Annuleer het aanmaken")),150,null);
+    ActionButton submit=ActionButton.create(Text.component(plugin.messages().getString("dialogs.create.create-button","Create crew")),Text.component(plugin.messages().getString("dialogs.create.create-tooltip","Create your crew")),150,confirm);
+    ActionButton cancel=ActionButton.create(Text.component(plugin.messages().getString("dialogs.create.cancel-button","Cancel")),Text.component(plugin.messages().getString("dialogs.create.cancel-tooltip","Cancel crew creation")),150,null);
     Dialog dialog=Dialog.create(builder->builder.empty()
-      .base(DialogBase.builder(Text.component(plugin.overig().getString("create-dialog.title","Crew aanmaken")))
+      .base(DialogBase.builder(Text.component(plugin.messages().getString("dialogs.create.title","Create a crew")))
         .canCloseWithEscape(true)
-        .body(List.of(DialogBody.plainMessage(Text.component(plugin.overig().getString("create-dialog.description","Kies een unieke crewnaam (2–10 tekens, letters en cijfers).")))))
+        .body(List.of(DialogBody.plainMessage(Text.component(plugin.messages().getString("dialogs.create.description","Choose a unique crew name.")))))
         .inputs(List.of(input))
         .build())
       .type(DialogType.confirmation(submit,cancel)));
@@ -110,6 +110,6 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   private Team leaderTeam(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return null;}if(!team.leader().equals(player.getUniqueId())){msg(player,"leader-only",Map.of());return null;}return team;}
   private void joined(Player player,Team team){msg(player,"accepted",Map.of("team",team.name()));for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null&&!member.equals(player))msg(member,"member-joined",Map.of("player",player.getName()));}}
   public void send(CommandSender target,String key,Map<String,String> vars){msg(target,key,vars);}
-  private void msg(CommandSender target,String key,Map<String,String> vars){String fallback=switch(key){case "reloaded"->"&aBanditTeams reloaded. Crew commands were refreshed.";case "reload-usage"->"&7Use: &f/banditteams reload";case "disband-confirmation"->"&cAre you sure you want to disband your crew? Execute the command again to confirm.";case "disbanded"->"&aYour crew &#d9a441%team% &ahas been disbanded.";case "disbanded-member"->"&cYour crew &#d9a441%team% &chas been disbanded.";case "admin-usage"->"&7Use: &f/banditteams admin disband <crew>";case "admin-disbanded"->"&aDisbanded crew &#d9a441%team%&a.";case "crew-not-found"->"&cCrew not found.";default->"";};String value=plugin.getConfig().getString("messages."+key,fallback);Map<String,String> all=new HashMap<>(vars);all.put("prefix",plugin.getConfig().getString("messages.prefix",""));all.put("duration",String.valueOf(plugin.getConfig().getLong("invite-duration-seconds",60)));for(var entry:all.entrySet())value=value.replace("%"+entry.getKey()+"%",entry.getValue());target.sendMessage(Text.component(value));}
+  private void msg(CommandSender target,String key,Map<String,String> vars){String fallback=switch(key){case "reloaded"->"&aBanditTeams reloaded. Crew commands were refreshed.";case "reload-usage"->"&7Use: &f/banditteams reload";case "disband-confirmation"->"&cAre you sure you want to disband your crew? Execute the command again to confirm.";case "disbanded"->"&aYour crew &#d9a441%team% &ahas been disbanded.";case "disbanded-member"->"&cYour crew &#d9a441%team% &chas been disbanded.";case "admin-usage"->"&7Use: &f/banditteams admin disband <crew>";case "admin-disbanded"->"&aDisbanded crew &#d9a441%team%&a.";case "crew-not-found"->"&cCrew not found.";default->"";};String value=plugin.messages().getString(key,fallback);Map<String,String> all=new HashMap<>(vars);all.put("prefix",plugin.messages().getString("prefix",""));all.put("duration",String.valueOf(plugin.getConfig().getLong("invite-duration-seconds",60)));for(var entry:all.entrySet())value=value.replace("%"+entry.getKey()+"%",entry.getValue());target.sendMessage(Text.component(value));}
   @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){if(args.length==1){List<String> values=new ArrayList<>(List.of("create","invite","accept","deny","list","members","kick","joinrequest","acceptrequest","denyrequest","settings","chat","togglechat","sethome","removehome","home","leave","disband"));if(sender.hasPermission("banditteams.spy"))values.add("spy");return values.stream().filter(s->s.startsWith(args[0].toLowerCase())).toList();}if(args.length==2&&args[0].equalsIgnoreCase("joinrequest"))return plugin.teams().allTeams().stream().map(Team::name).filter(s->s.toLowerCase().startsWith(args[1].toLowerCase())).toList();if(args.length==2&&List.of("invite","kick","accept","deny","acceptrequest","denyrequest").contains(args[0].toLowerCase()))return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(s->s.toLowerCase().startsWith(args[1].toLowerCase())).toList();return List.of();}
 }
