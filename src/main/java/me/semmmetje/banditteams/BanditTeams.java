@@ -4,6 +4,7 @@ import me.semmmetje.banditteams.command.TeamCommand;
 import me.semmmetje.banditteams.listener.TeamGui;
 import me.semmmetje.banditteams.listener.TeamPvpListener;
 import me.semmmetje.banditteams.storage.TeamStore;
+import me.semmmetje.banditteams.service.TeamChatManager;
 import me.semmmetje.banditteams.util.TeamExpansion;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -22,6 +23,7 @@ import java.util.Map;
 public final class BanditTeams extends JavaPlugin {
     private TeamStore teams;
     private TeamCommand command;
+    private TeamChatManager chat;
     private TeamGui gui;
     private TeamExpansion expansion;
     private YamlConfiguration messages;
@@ -36,6 +38,7 @@ public final class BanditTeams extends JavaPlugin {
         reloadPluginFiles();
 
         teams = new TeamStore(this);
+        chat = new TeamChatManager(this);
         command = new TeamCommand(this);
         gui = new TeamGui(this);
 
@@ -85,7 +88,7 @@ public final class BanditTeams extends JavaPlugin {
     }
 
     private void registerEvents() {
-        getServer().getPluginManager().registerEvents(command, this);
+        getServer().getPluginManager().registerEvents(chat, this);
         getServer().getPluginManager().registerEvents(new TeamPvpListener(this), this);
         getServer().getPluginManager().registerEvents(gui, this);
     }
@@ -157,5 +160,6 @@ public final class BanditTeams extends JavaPlugin {
     public YamlConfiguration messages() { return messages; }
     public TeamStore teams() { return teams; }
     public TeamCommand command() { return command; }
+    public TeamChatManager chat() { return chat; }
     public TeamGui gui() { return gui; }
 }
