@@ -83,13 +83,13 @@ public final class TeamGui implements Listener {
         }
         ConfigurationSection navigation = menu.getConfigurationSection("navigation");
         if (navigation != null) {
-            setNavigation(viewer, holder, navigation.getConfigurationSection("previous"), page > 0, page, pages, "previous");
-            setNavigation(viewer, holder, navigation.getConfigurationSection("next"), page < pages - 1, page, pages, "next");
-            setNavigation(viewer, holder, navigation.getConfigurationSection("page"), true, page, pages, "page");
+            setNavigation(viewer, holder, navigation.getConfigurationSection("previous"), page > 0, page, pages);
+            setNavigation(viewer, holder, navigation.getConfigurationSection("next"), page < pages - 1, page, pages);
+            setNavigation(viewer, holder, navigation.getConfigurationSection("page"), true, page, pages);
         }
     }
 
-    private void setNavigation(Player player, MenuHolder holder, ConfigurationSection section, boolean visible, int page, int pages, String type) {
+    private void setNavigation(Player player, MenuHolder holder, ConfigurationSection section, boolean visible, int page, int pages) {
         if (section == null || !visible) return;
         int slot = section.getInt("slot", -1);
         if (slot < 0 || slot >= holder.inventory.getSize()) return;
