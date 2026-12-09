@@ -24,7 +24,7 @@ public final class TeamPvpListener implements Listener {
     Team team=plugin.teams().teamOf(attacker.getUniqueId());
     if(team==null||!team.members().contains(victim.getUniqueId())||team.friendlyFireEnabled())return;
     event.setCancelled(true);
-    attacker.sendActionBar(Text.component(plugin.getConfig().getString("messages.friendly-fire","&cFriendly fire is disabled.")));
+    attacker.sendActionBar(Text.component(plugin.messages().getString("friendly-fire","&cFriendly fire is disabled.")));
   }
 
   private Player attacker(EntityDamageByEntityEvent event){
