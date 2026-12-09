@@ -12,6 +12,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -34,9 +35,12 @@ public final class BanditTeams extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        migrateLegacyConfig();
         saveResource("guis.yml", false);
+        File messagesFile = new File(getDataFolder(), "messages.yml");
+        boolean hadMessagesFile = messagesFile.exists();
         saveResource("messages.yml", false);
+        if (!hadMessagesFile) migrateLegacyMessages();
+        migrateLegacyConfig();
         reloadPluginFiles();
 
         teams = new TeamStore(this);
@@ -61,6 +65,50 @@ public final class BanditTeams extends JavaPlugin {
             expansion.register();
         }
         getLogger().info("BanditTeams enabled. Loaded " + teams.allTeams().size() + " teams.");
+    }
+
+    /**
+     * Copy customized text from the previous config.yml and overig.yml format
+     * only when creating messages.yml for the first time.
+     */
+    private void migrateLegacyMessages() {
+        File target = new File(getDataFolder(), "messages.yml");
+        YamlConfiguration migrated = YamlConfiguration.loadConfiguration(target);
+        ConfigurationSection oldMessages = getConfig().getConfigurationSection("messages");
+        if (oldMessages != null) {
+            for (String key : oldMessages.getKeys(true)) {
+                if (!oldMessages.isConfigurationSection(key)) migrated.set(key, oldMessages.get(key));
+            }
+        }
+
+        File legacyFile = new File(getDataFolder(), "overig.yml");
+        if (legacyFile.exists()) {
+            YamlConfiguration legacy = YamlConfiguration.loadConfiguration(legacyFile);
+            Map<String, String> dialogKeys = Map.of(
+                    "title", "dialogs.create.title",
+                    "description", "dialogs.create.description",
+                    "input-label", "dialogs.create.input-label",
+                    "create-button", "dialogs.create.create-button",
+                    "create-tooltip", "dialogs.create.create-tooltip",
+                    "cancel-button", "dialogs.create.cancel-button",
+                    "cancel-tooltip", "dialogs.create.cancel-tooltip"
+            );
+            for (Map.Entry<String, String> entry : dialogKeys.entrySet()) {
+                String value = legacy.getString("create-dialog." + entry.getKey());
+                if (value != null) migrated.set(entry.getValue(), value);
+            }
+            for (String status : List.of("full", "disabled", "available")) {
+                String value = legacy.getString("teams.join-status." + status);
+                if (value != null) migrated.set("teams.join-status." + status, value);
+            }
+        }
+
+        try {
+            migrated.save(target);
+            getLogger().info("Migrated old message settings into messages.yml.");
+        } catch (java.io.IOException exception) {
+            getLogger().severe("Could not migrate old messages: " + exception.getMessage());
+        }
     }
 
     /**
