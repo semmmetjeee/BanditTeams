@@ -310,7 +310,7 @@ public final class TeamGui implements Listener {
     }
 
     private List<Team> sortedTeams() { return plugin.teams().allTeams().stream().sorted(Comparator.comparing(Team::name, String.CASE_INSENSITIVE_ORDER)).toList(); }
-    private Team findTeam(String name) { if (name == null) return null; return plugin.teams().allTeams().stream().filter(team -> team.name().equalsIgnoreCase(name)).findFirst().orElse(null); }
+    private Team findTeam(String name) { return plugin.teams().find(name); }
     private boolean settingEnabled(Team team, String setting) { return switch (setting.toLowerCase(Locale.ROOT).replace("_", "-")) { case "join-requests", "requests" -> team.joinRequestsEnabled(); case "team-chat", "chat" -> team.teamChatEnabled(); case "friendly-fire", "friendlyfire" -> team.friendlyFireEnabled(); default -> false; }; }
     private String name(UUID id) { String value = Bukkit.getOfflinePlayer(id).getName(); return value == null ? id.toString().substring(0, 8) : value; }
     private String apply(String text, Map<String, String> values) { String result = text == null ? "" : text; for (Map.Entry<String, String> entry : values.entrySet()) result = result.replace("%" + entry.getKey() + "%", entry.getValue()); return result; }
