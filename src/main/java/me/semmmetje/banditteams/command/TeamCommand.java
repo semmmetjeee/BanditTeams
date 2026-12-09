@@ -7,10 +7,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import io.papermc.paper.event.player.AsyncChatEvent;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -21,9 +17,9 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.event.ClickCallback;
 import java.util.*;
 
-public final class TeamCommand implements CommandExecutor, TabCompleter, Listener {
+public final class TeamCommand implements CommandExecutor, TabCompleter {
   private record Invite(UUID inviter,String team,long expiresAt){} private record Request(UUID player,long expiresAt){}
-  private final BanditTeams plugin; private final Map<UUID,Invite> invites=new HashMap<>(); private final Map<String,Map<UUID,Request>> requests=new HashMap<>(); private final Set<UUID> teamChatUsers=Collections.synchronizedSet(new HashSet<>()); private final Set<UUID> spyDisabled=Collections.synchronizedSet(new HashSet<>()); private final Map<UUID,Long> disbandConfirmations=new HashMap<>();
+  private final BanditTeams plugin; private final Map<UUID,Invite> invites=new HashMap<>(); private final Map<String,Map<UUID,Request>> requests=new HashMap<>(); private final Map<UUID,Long> disbandConfirmations=new HashMap<>();
   public TeamCommand(BanditTeams plugin){this.plugin=plugin;}
   public void beginCreate(Player player){if(plugin.teams().teamOf(player.getUniqueId())!=null){msg(player,"already-in-team",Map.of());return;}openCreateDialog(player,"");}
   private void openCreateDialog(Player player,String initial){
@@ -61,25 +57,8 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
     player.closeDialog();
     Bukkit.getScheduler().runTask(plugin,()->{if(player.isOnline()&&plugin.teams().teamOf(player.getUniqueId())==null)openCreateDialog(player,value);});
   }
-  @EventHandler
-  public void chat(AsyncChatEvent event) {
-    Player player = event.getPlayer();
-    if (!teamChatUsers.contains(player.getUniqueId())) return;
-    Team team = plugin.teams().teamOf(player.getUniqueId());
-    if (team == null || !team.teamChatEnabled()) {
-      teamChatUsers.remove(player.getUniqueId());
-      return;
-    }
-    event.setCancelled(true);
-    String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-    Bukkit.getScheduler().runTask(plugin, () -> {
-      if (player.isOnline()) {
-        Team current = plugin.teams().teamOf(player.getUniqueId());
-        if (current != null && current.teamChatEnabled()) sendTeamChat(player, current, message);
-      }
-    });
-  }
-  @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){if(!(sender instanceof Player player)){msg(sender,"player-only",Map.of());return true;}if(args.length>0&&args[0].equalsIgnoreCase("spy")){if(!player.hasPermission(plugin.getConfig().getString("team-chat.spy-permission","banditteams.spy"))){msg(player,"no-permission",Map.of());return true;}if(spyDisabled.remove(player.getUniqueId()))msg(player,"team-chat-spy-enabled",Map.of());else{spyDisabled.add(player.getUniqueId());msg(player,"team-chat-spy-disabled",Map.of());}return true;}if(!player.hasPermission("banditteams.use")){msg(player,"no-permission",Map.of());return true;}if(args.length==0){plugin.gui().main(player);return true;}return switch(args[0].toLowerCase(Locale.ROOT)){case "create"->{if(args.length!=2){msg(player,"usage",Map.of());yield true;}yield create(player,args[1]);}case "invite"->invite(player,args);case "accept"->accept(player,args);case "deny"->deny(player,args);case "list"->{plugin.gui().teams(player);yield true;}case "members"->members(player);case "kick"->kick(player,args);case "joinrequest","request"->request(player,args);case "acceptrequest"->acceptRequest(player,args);case "denyrequest"->denyRequest(player,args);case "settings"->settings(player);case "chat","tc"->chat(player,args);case "togglechat"->toggleChat(player);case "sethome"->setHome(player);case "removehome","delhome"->removeHome(player);case "home"->home(player);case "leave"->leave(player);case "disband"->disband(player);default->{msg(player,"usage",Map.of());yield true;}};}
+
+  @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){if(!(sender instanceof Player player)){msg(sender,"player-only",Map.of());return true;}if(args.length>0&&args[0].equalsIgnoreCase("spy")){if(!player.hasPermission(plugin.getConfig().getString("team-chat.spy-permission","banditteams.spy"))){msg(player,"no-permission",Map.of());return true;}if(plugin.chat().toggleSpy(player.getUniqueId()))msg(player,"team-chat-spy-enabled",Map.of());else msg(player,"team-chat-spy-disabled",Map.of());return true;}if(!player.hasPermission("banditteams.use")){msg(player,"no-permission",Map.of());return true;}if(args.length==0){plugin.gui().main(player);return true;}return switch(args[0].toLowerCase(Locale.ROOT)){case "create"->{if(args.length!=2){msg(player,"usage",Map.of());yield true;}yield create(player,args[1]);}case "invite"->invite(player,args);case "accept"->accept(player,args);case "deny"->deny(player,args);case "list"->{plugin.gui().teams(player);yield true;}case "members"->members(player);case "kick"->kick(player,args);case "joinrequest","request"->request(player,args);case "acceptrequest"->acceptRequest(player,args);case "denyrequest"->denyRequest(player,args);case "settings"->settings(player);case "chat","tc"->chat(player,args);case "togglechat"->toggleChat(player);case "sethome"->setHome(player);case "removehome","delhome"->removeHome(player);case "home"->home(player);case "leave"->leave(player);case "disband"->disband(player);default->{msg(player,"usage",Map.of());yield true;}};}
   private boolean validTeamName(String name){
     int min=plugin.getConfig().getInt("teams.name.min-length",2);
     int max=plugin.getConfig().getInt("teams.name.max-length",10);
@@ -104,16 +83,17 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   private void removeRequest(Team team,UUID id){Map<UUID,Request> pending=requests.get(team.name().toLowerCase(Locale.ROOT));if(pending!=null)pending.remove(id);}
   private boolean members(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}plugin.gui().members(player,team);return true;}
   private boolean settings(Player player){Team team=leaderTeam(player);if(team==null)return true;plugin.gui().settings(player,team);return true;}
-  private boolean chat(Player player,String[] args){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(!team.teamChatEnabled()){msg(player,"team-chat-disabled",Map.of());return true;}if(args.length<2){msg(player,"usage",Map.of());return true;}sendTeamChat(player,team,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
-  private boolean toggleChat(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(!team.teamChatEnabled()){msg(player,"team-chat-disabled",Map.of());return true;}if(teamChatUsers.remove(player.getUniqueId()))msg(player,"team-chat-toggled-off",Map.of());else{teamChatUsers.add(player.getUniqueId());msg(player,"team-chat-toggled-on",Map.of());}return true;}
+  private boolean chat(Player player,String[] args){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(!team.teamChatEnabled()){msg(player,"team-chat-disabled",Map.of());return true;}if(args.length<2){msg(player,"usage",Map.of());return true;}plugin.chat().send(player,team,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
+  private boolean toggleChat(Player player){
+    plugin.chat().toggleChat(player,plugin.teams().teamOf(player.getUniqueId()));
+    return true;
+  }
   private boolean setHome(Player player){Team team=leaderTeam(player);if(team==null)return true;plugin.teams().setHome(team,player.getLocation());msg(player,"home-set",Map.of());return true;}
   private boolean removeHome(Player player){Team team=leaderTeam(player);if(team==null)return true;if(team.home()==null){msg(player,"home-not-set",Map.of());return true;}plugin.teams().setHome(team,null);msg(player,"home-removed",Map.of());return true;}
   private boolean home(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(team.home()==null){msg(player,"home-not-set",Map.of());return true;}player.teleport(team.home());msg(player,"home-teleported",Map.of());return true;}
-  private boolean leave(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(team.leader().equals(player.getUniqueId())){msg(player,"leader-cannot-leave",Map.of());return true;}plugin.teams().removeMember(team,player.getUniqueId());teamChatUsers.remove(player.getUniqueId());msg(player,"left-crew",Map.of("team",team.name()));for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null)msg(member,"member-left",Map.of("player",player.getName()));}return true;}
-  private boolean disband(Player player){Team team=leaderTeam(player);if(team==null)return true;long now=System.currentTimeMillis();Long expires=disbandConfirmations.get(player.getUniqueId());if(expires==null||expires<now){disbandConfirmations.put(player.getUniqueId(),now+15_000);msg(player,"disband-confirmation",Map.of());return true;}disbandConfirmations.remove(player.getUniqueId());if(plugin.teams().disband(team)){teamChatUsers.removeAll(team.members());for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null&&member!=player)msg(member,"disbanded-member",Map.of("team",team.name()));}msg(player,"disbanded",Map.of("team",team.name()));}return true;}
+  private boolean leave(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return true;}if(team.leader().equals(player.getUniqueId())){msg(player,"leader-cannot-leave",Map.of());return true;}plugin.teams().removeMember(team,player.getUniqueId());plugin.chat().remove(player.getUniqueId());msg(player,"left-crew",Map.of("team",team.name()));for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null)msg(member,"member-left",Map.of("player",player.getName()));}return true;}
+  private boolean disband(Player player){Team team=leaderTeam(player);if(team==null)return true;long now=System.currentTimeMillis();Long expires=disbandConfirmations.get(player.getUniqueId());if(expires==null||expires<now){disbandConfirmations.put(player.getUniqueId(),now+15_000);msg(player,"disband-confirmation",Map.of());return true;}disbandConfirmations.remove(player.getUniqueId());if(plugin.teams().disband(team)){plugin.chat().removeAll(team.members());for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null&&member!=player)msg(member,"disbanded-member",Map.of("team",team.name()));}msg(player,"disbanded",Map.of("team",team.name()));}return true;}
   public boolean admin(CommandSender sender,String[] args){if(args.length!=2||!args[0].equalsIgnoreCase("disband")){msg(sender,"admin-usage",Map.of());return true;}Team team=plugin.teams().allTeams().stream().filter(value->value.name().equalsIgnoreCase(args[1])).findFirst().orElse(null);if(team==null){msg(sender,"crew-not-found",Map.of());return true;}if(plugin.teams().disband(team)){teamChatUsers.removeAll(team.members());for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null)msg(member,"disbanded-member",Map.of("team",team.name()));}msg(sender,"admin-disbanded",Map.of("team",team.name()));}return true;}
-  private void sendTeamChat(Player player,Team team,String text){Map<String,String> values=Map.of("team",team.name(),"player",player.getName(),"message",text);Set<UUID> sent=new HashSet<>();for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null){msg(member,"team-chat",values);sent.add(id);}}for(Player spy:Bukkit.getOnlinePlayers()){if(spy.hasPermission(plugin.getConfig().getString("team-chat.spy-permission","banditteams.spy"))&&!spyDisabled.contains(spy.getUniqueId())&&sent.add(spy.getUniqueId()))msg(spy,"team-chat-spy",values);}String consoleFormat=plugin.messages().getString("team-chat-spy","&8[SPY] [%team%] %player%: %message%");plugin.getServer().getConsoleSender().sendMessage(Text.component(replace(consoleFormat,values)));}
-  private String replace(String text,Map<String,String> values){for(var entry:values.entrySet())text=text.replace("%"+entry.getKey()+"%",entry.getValue());return text;}
   // Public action bridge used by the configurable GUI action engine.
   public void inviteFromMenu(Player player,String target){invite(player,new String[]{"invite",target});}
   public void openInviteMenu(Player player){Team team=leaderTeam(player);if(team==null)return;plugin.gui().openInvite(player,team);}
@@ -135,7 +115,7 @@ public final class TeamCommand implements CommandExecutor, TabCompleter, Listene
   public void disbandFromMenu(Player player){disband(player);}
   public void setHomeFromMenu(Player player){setHome(player);}
   public void homeFromMenu(Player player){home(player);}
-  private boolean kick(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(args.length!=2){msg(player,"usage",Map.of());return true;}OfflinePlayer target=Bukkit.getOfflinePlayer(args[1]);if(target.getName()==null||!team.members().contains(target.getUniqueId())){msg(player,"player-not-found",Map.of());return true;}if(target.getUniqueId().equals(team.leader())){msg(player,"cannot-kick-leader",Map.of());return true;}plugin.teams().removeMember(team,target.getUniqueId());teamChatUsers.remove(target.getUniqueId());msg(player,"kicked",Map.of("player",target.getName()));if(target.isOnline()&&target.getPlayer()!=null)msg(target.getPlayer(),"kicked-target",Map.of("team",team.name()));return true;}
+  private boolean kick(Player player,String[] args){Team team=leaderTeam(player);if(team==null)return true;if(args.length!=2){msg(player,"usage",Map.of());return true;}OfflinePlayer target=Bukkit.getOfflinePlayer(args[1]);if(target.getName()==null||!team.members().contains(target.getUniqueId())){msg(player,"player-not-found",Map.of());return true;}if(target.getUniqueId().equals(team.leader())){msg(player,"cannot-kick-leader",Map.of());return true;}plugin.teams().removeMember(team,target.getUniqueId());plugin.chat().remove(target.getUniqueId());msg(player,"kicked",Map.of("player",target.getName()));if(target.isOnline()&&target.getPlayer()!=null)msg(target.getPlayer(),"kicked-target",Map.of("team",team.name()));return true;}
   private Team leaderTeam(Player player){Team team=plugin.teams().teamOf(player.getUniqueId());if(team==null){msg(player,"not-in-team",Map.of());return null;}if(!team.leader().equals(player.getUniqueId())){msg(player,"leader-only",Map.of());return null;}return team;}
   private void joined(Player player,Team team){msg(player,"accepted",Map.of("team",team.name()));for(UUID id:team.members()){Player member=Bukkit.getPlayer(id);if(member!=null&&!member.equals(player))msg(member,"member-joined",Map.of("player",player.getName()));}}
   public void send(CommandSender target,String key,Map<String,String> vars){msg(target,key,vars);}
