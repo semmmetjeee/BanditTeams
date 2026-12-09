@@ -78,7 +78,7 @@ menus:
 
 Items support:
 - slot: 13 or slots: ["10-16", 20, 22]
-- material, display_name (or name), lore, glow, enabled
+- material, amount, display_name (or name), lore, glow, unbreakable, custom-model-data, enabled
 - head: <player-or-placeholder> for player heads
 - setting: <setting>, enabled-material, disabled-material
 - Ordered actions: each action runs in the order listed.
@@ -117,7 +117,7 @@ Set populate-slots to the slots used for entries. Slot ranges are supported. Add
 | [CONSOLE] <command> | Execute a command as console. |
 | [PAGE] next / [PAGE] previous | Change dynamic-content page. |
 
-Actions accept placeholders and run sequentially. For example:
+Item names, lore, menu titles and messages support legacy & colors, &#RRGGBB hex colors and Mars-style inline gradients such as <#d9a441:#f6d151>&lGradient text. Actions accept placeholders and run sequentially. For example:
 
 ~~~yaml
 actions:
