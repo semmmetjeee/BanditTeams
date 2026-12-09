@@ -30,6 +30,7 @@ public final class BanditTeams extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateLegacyConfig();
         saveResource("guis.yml", false);
         saveResource("messages.yml", false);
         reloadPluginFiles();
@@ -54,6 +55,33 @@ public final class BanditTeams extends JavaPlugin {
             expansion.register();
         }
         getLogger().info("BanditTeams enabled. Loaded " + teams.allTeams().size() + " teams.");
+    }
+
+    /**
+     * Preserve settings from releases that stored these values at the config root.
+     * Legacy message keys are intentionally no longer read; messages.yml is now authoritative.
+     */
+    private void migrateLegacyConfig() {
+        boolean changed = false;
+        if (!getConfig().isSet("teams.max-members") && getConfig().isSet("max-members")) {
+            getConfig().set("teams.max-members", getConfig().getInt("max-members"));
+            changed = true;
+        }
+        if (!getConfig().isSet("invites.duration-seconds") && getConfig().isSet("invite-duration-seconds")) {
+            getConfig().set("invites.duration-seconds", getConfig().getLong("invite-duration-seconds"));
+            changed = true;
+        }
+        if (!getConfig().isSet("custom-command.aliases")) {
+            getConfig().set("custom-command.aliases", List.of("team", "teams"));
+            changed = true;
+        }
+        for (String legacyPath : List.of("max-members", "invite-duration-seconds", "messages")) {
+            if (getConfig().isSet(legacyPath)) {
+                getConfig().set(legacyPath, null);
+                changed = true;
+            }
+        }
+        if (changed) saveConfig();
     }
 
     private void registerEvents() {
