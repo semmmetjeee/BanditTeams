@@ -43,7 +43,6 @@ messages:
   team-chat-spy: "&8[SPY] &#d9a441[%team%] &f%player%&8: &f%message%"
   team-chat-spy-enabled: "%prefix%&aTeam chat spy enabled."
   team-chat-spy-disabled: "%prefix%&7Team chat spy disabled for you."
-  create-chat: "%prefix%&eType your new crew name in chat. &7(2–10 characters, letters and numbers only)"
   settings-updated: "%prefix%&aCrew settings updated."
   invited: "%prefix%&aYou invited &#d9a441%player% &ato crew &#d9a441%team%&a."
   invite-received: "%prefix%&#d9a441%player% &finvited you to crew &#d9a441%team%&f. Type &#d9a441/crew accept %player% &fwithin %duration% seconds."
