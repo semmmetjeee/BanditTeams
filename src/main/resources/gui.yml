@@ -26,6 +26,29 @@ shared:
       material: ARROW
       name: "&#d9a441Next Page →"
 
+main:
+  rows: 3
+  title: "&#d9a441&lBANDIT TEAMS"
+  all-teams:
+    slot: 11
+    material: PLAYER_HEAD
+    name: "&#d9a441&lALL TEAMS"
+    lore:
+      - "&7Bekijk alle bestaande teams."
+  my-team:
+    slot: 13
+    material: BOOK
+    name: "&#67e86b&lMY TEAM"
+    lore:
+      - "&7Bekijk je eigen team."
+      - "&7Heb je nog geen team? Maak er een aan."
+  create:
+    slot: 15
+    material: EMERALD
+    name: "&#67e86b&lCREATE A TEAM"
+    lore:
+      - "&7Maak je eigen team aan."
+
 members:
   title: "&#d9a441&l%team% MEMBERS"
   back:
@@ -33,7 +56,7 @@ members:
     material: BARRIER
     name: "&#f6d151← Go Back"
     lore:
-      - "&7Terug naar alle teams."
+      - "&7Terug naar het hoofdmenu."
   member:
     name: "&#d9a441%player%"
     lore:
@@ -49,6 +72,12 @@ teams:
       - "&7Members: &#d9a441%members%&7/&f%max_members%"
       - ""
       - "%join_status%"
+  back:
+    slot: 45
+    material: BARRIER
+    name: "&#f6d151← Go Back"
+    lore:
+      - "&7Terug naar het hoofdmenu."
   create:
     slot: 46
     material: EMERALD
@@ -64,7 +93,7 @@ settings:
     material: BARRIER
     name: "&#f6d151← Go Back"
     lore:
-      - "&7Terug naar alle teams."
+      - "&7Terug naar het hoofdmenu."
   requests:
     slot: 21
     enabled-material: LIME_DYE
