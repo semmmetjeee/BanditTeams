@@ -42,38 +42,7 @@ public final class TeamGui implements Listener {
     public void open(Player player, String id) { open(player, id, Map.of()); }
 
     public void open(Player player, String id, Map<String, String> context) {
-        ConfigurationSection menu = guis.getConfigurationSection("menus." + id);
-        if (menu == null) {
-            player.sendMessage(Text.component(plugin.messages().getString("unknown-menu", "&cMenu not found: %menu%").replace("%menu%", id)));
-            return;
-        }
-        int size = normalizeSize(menu.getInt("size", menu.getInt("rows", 3) * 9));
-        Map<String, String> vars = variables(player, context);
-        String title = apply(menu.getString("title", id), vars);
-        MenuHolder holder = new MenuHolder(id, context, menu.getString("populate", ""), 0);
-        Inventory inventory = Bukkit.createInventory(holder, size, Text.component(title));
-        holder.inventory = inventory;
-
-        ConfigurationSection border = menu.getConfigurationSection("border");
-        if (border != null && border.getBoolean("enabled", true)) {
-            ItemStack borderItem = build(player, border, vars);
-            List<Integer> slots = slots(border, size, true);
-            for (int slot : slots) inventory.setItem(slot, borderItem);
-        }
-
-        ConfigurationSection items = menu.getConfigurationSection("items");
-        if (items != null) for (String key : items.getKeys(false)) {
-            ConfigurationSection item = items.getConfigurationSection(key);
-            if (item == null || !item.getBoolean("enabled", true)) continue;
-            ItemStack stack = build(player, item, vars);
-            for (int slot : slots(item, size, false)) {
-                inventory.setItem(slot, stack);
-                holder.actions.put(slot, item.getStringList("actions"));
-            }
-        }
-
-        populate(player, menu, holder, vars);
-        player.openInventory(inventory);
+        open(player, id, context, 0);
     }
 
     private void populate(Player viewer, ConfigurationSection menu, MenuHolder holder, Map<String, String> baseVars) {
@@ -225,10 +194,8 @@ public final class TeamGui implements Listener {
                 case "CONSOLE" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value);
                 case "CREATETEAM", "CREATE" -> { player.closeInventory(); plugin.command().beginCreate(player); }
                 case "INVITEPLAYER", "INVITE" -> {
-                    if (value.isBlank()) {
-                        String inviteMenu = guis.getString("invite-menu", "invite-player");
-                        Bukkit.getScheduler().runTask(plugin, () -> open(player, inviteMenu, holder.context));
-                    } else plugin.command().inviteFromMenu(player, value);
+                    if (value.isBlank()) plugin.command().openInviteMenu(player);
+                    else plugin.command().inviteFromMenu(player, value);
                 }
                 case "TOGGLESETTING", "TOGGLE" -> plugin.command().toggleSettingFromMenu(player, value);
                 case "REQUESTJOIN", "JOINREQUEST" -> plugin.command().requestFromMenu(player, value.isBlank() ? holder.context.getOrDefault("team", "") : value);
