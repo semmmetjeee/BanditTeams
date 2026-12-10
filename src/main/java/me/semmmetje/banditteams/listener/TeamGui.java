@@ -192,6 +192,23 @@ public final class TeamGui implements Listener {
             String type = action.substring(1, end).trim().toUpperCase(Locale.ROOT);
             String value = action.substring(end + 1).trim();
             switch (type) {
+                case "CHECKTEAM" -> {
+                    if (plugin.teams().teamOf(player.getUniqueId()) == null) {
+                        plugin.command().send(player, "not-in-team", Map.of());
+                        return;
+                    }
+                }
+                case "CHECKOWNER" -> {
+                    Team team = plugin.teams().teamOf(player.getUniqueId());
+                    if (team == null) {
+                        plugin.command().send(player, "not-in-team", Map.of());
+                        return;
+                    }
+                    if (!team.leader().equals(player.getUniqueId())) {
+                        plugin.command().send(player, "leader-only", Map.of());
+                        return;
+                    }
+                }
                 case "OPENMENU", "OPEN" -> open(player, value, holder.context);
                 case "CLOSE" -> player.closeInventory();
                 case "MESSAGE", "MSG" -> player.sendMessage(Text.component(value));
